@@ -1,0 +1,331 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>JwtTokenProvider.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">DevCircle Backend</a> &gt; <a href="index.source.html" class="el_package">com.devcircle.security</a> &gt; <span class="el_source">JwtTokenProvider.java</span></div><h1>JwtTokenProvider.java</h1><pre class="source lang-java linenums">package com.devcircle.security;
+
+import io.jsonwebtoken.*;
+import io.jsonwebtoken.security.Keys;
+import lombok.extern.slf4j.Slf4j;
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.security.core.Authentication;
+import org.springframework.stereotype.Component;
+
+import javax.crypto.SecretKey;
+import java.util.Date;
+
+/**
+ * JWT Token Provider for handling JWT token creation and validation.
+ * 
+ * This component is responsible for:
+ * - Creating JWT access and refresh tokens
+ * - Validating JWT tokens
+ * - Extracting user information from tokens
+ * - Managing token expiration
+ * 
+ * Security features:
+ * - Uses strong secret key for signing
+ * - Includes proper token validation
+ * - Handles token expiration gracefully
+ * - Provides both access and refresh token functionality
+ * 
+ * @author DevCircle Team
+ * @version 1.0.0
+ * @since 2025-10-08
+ */
+@Component
+<span class="nc" id="L33">@Slf4j</span>
+public class JwtTokenProvider {
+
+    private final SecretKey secretKey;
+    private final long jwtExpirationMs;
+    private final long jwtRefreshExpirationMs;
+    private final String issuer;
+
+<span class="nc" id="L41">    public JwtTokenProvider(</span>
+            @Value(&quot;${app.jwt.secret}&quot;) String secret,
+            @Value(&quot;${app.jwt.expiration}&quot;) long jwtExpirationMs,
+            @Value(&quot;${app.jwt.refresh-expiration}&quot;) long jwtRefreshExpirationMs,
+            @Value(&quot;${app.jwt.issuer}&quot;) String issuer) {
+<span class="nc" id="L46">        this.secretKey = Keys.hmacShaKeyFor(secret.getBytes());</span>
+<span class="nc" id="L47">        this.jwtExpirationMs = jwtExpirationMs;</span>
+<span class="nc" id="L48">        this.jwtRefreshExpirationMs = jwtRefreshExpirationMs;</span>
+<span class="nc" id="L49">        this.issuer = issuer;</span>
+<span class="nc" id="L50">    }</span>
+
+    /**
+     * Creates a JWT access token for the authenticated user.
+     * 
+     * @param authentication The authentication object containing user details
+     * @return JWT access token string
+     */
+    public String createToken(Authentication authentication) {
+<span class="nc" id="L59">        UserPrincipal userPrincipal = (UserPrincipal) authentication.getPrincipal();</span>
+<span class="nc" id="L60">        return createTokenForUser(userPrincipal, jwtExpirationMs);</span>
+    }
+
+    /**
+     * Creates a JWT access token for a specific user.
+     * 
+     * @param userPrincipal The user principal
+     * @return JWT access token string
+     */
+    public String createToken(UserPrincipal userPrincipal) {
+<span class="nc" id="L70">        return createTokenForUser(userPrincipal, jwtExpirationMs);</span>
+    }
+
+    /**
+     * Creates a JWT refresh token for the authenticated user.
+     * 
+     * @param authentication The authentication object containing user details
+     * @return JWT refresh token string
+     */
+    public String createRefreshToken(Authentication authentication) {
+<span class="nc" id="L80">        UserPrincipal userPrincipal = (UserPrincipal) authentication.getPrincipal();</span>
+<span class="nc" id="L81">        return createTokenForUser(userPrincipal, jwtRefreshExpirationMs);</span>
+    }
+
+    /**
+     * Creates a JWT refresh token for a specific user.
+     * 
+     * @param userPrincipal The user principal
+     * @return JWT refresh token string
+     */
+    public String createRefreshToken(UserPrincipal userPrincipal) {
+<span class="nc" id="L91">        return createTokenForUser(userPrincipal, jwtRefreshExpirationMs);</span>
+    }
+
+    /**
+     * Creates a JWT token for a user with specified expiration.
+     * 
+     * @param userPrincipal The user principal
+     * @param expirationMs The expiration time in milliseconds
+     * @return JWT token string
+     */
+    private String createTokenForUser(UserPrincipal userPrincipal, long expirationMs) {
+<span class="nc" id="L102">        Date now = new Date();</span>
+<span class="nc" id="L103">        Date expiryDate = new Date(now.getTime() + expirationMs);</span>
+
+<span class="nc" id="L105">        return Jwts.builder()</span>
+<span class="nc" id="L106">                .subject(Long.toString(userPrincipal.getId()))</span>
+<span class="nc" id="L107">                .issuedAt(now)</span>
+<span class="nc" id="L108">                .expiration(expiryDate)</span>
+<span class="nc" id="L109">                .issuer(issuer)</span>
+<span class="nc" id="L110">                .claim(&quot;username&quot;, userPrincipal.getUsername())</span>
+<span class="nc" id="L111">                .claim(&quot;email&quot;, userPrincipal.getEmail())</span>
+<span class="nc" id="L112">                .claim(&quot;role&quot;, userPrincipal.getRole())</span>
+<span class="nc" id="L113">                .signWith(secretKey)</span>
+<span class="nc" id="L114">                .compact();</span>
+    }
+
+    /**
+     * Extracts the user ID from the JWT token.
+     * 
+     * @param token The JWT token
+     * @return The user ID
+     */
+    public Long getUserIdFromToken(String token) {
+<span class="nc" id="L124">        Claims claims = Jwts.parser()</span>
+<span class="nc" id="L125">                .verifyWith(secretKey)</span>
+<span class="nc" id="L126">                .build()</span>
+<span class="nc" id="L127">                .parseSignedClaims(token)</span>
+<span class="nc" id="L128">                .getPayload();</span>
+
+<span class="nc" id="L130">        return Long.parseLong(claims.getSubject());</span>
+    }
+
+    /**
+     * Extracts the username from the JWT token.
+     * 
+     * @param token The JWT token
+     * @return The username
+     */
+    public String getUsernameFromToken(String token) {
+<span class="nc" id="L140">        Claims claims = Jwts.parser()</span>
+<span class="nc" id="L141">                .verifyWith(secretKey)</span>
+<span class="nc" id="L142">                .build()</span>
+<span class="nc" id="L143">                .parseSignedClaims(token)</span>
+<span class="nc" id="L144">                .getPayload();</span>
+
+<span class="nc" id="L146">        return claims.get(&quot;username&quot;, String.class);</span>
+    }
+
+    /**
+     * Extracts the email from the JWT token.
+     * 
+     * @param token The JWT token
+     * @return The email address
+     */
+    public String getEmailFromToken(String token) {
+<span class="nc" id="L156">        Claims claims = Jwts.parser()</span>
+<span class="nc" id="L157">                .verifyWith(secretKey)</span>
+<span class="nc" id="L158">                .build()</span>
+<span class="nc" id="L159">                .parseSignedClaims(token)</span>
+<span class="nc" id="L160">                .getPayload();</span>
+
+<span class="nc" id="L162">        return claims.get(&quot;email&quot;, String.class);</span>
+    }
+
+    /**
+     * Extracts the role from the JWT token.
+     * 
+     * @param token The JWT token
+     * @return The user role
+     */
+    public String getRoleFromToken(String token) {
+<span class="nc" id="L172">        Claims claims = Jwts.parser()</span>
+<span class="nc" id="L173">                .verifyWith(secretKey)</span>
+<span class="nc" id="L174">                .build()</span>
+<span class="nc" id="L175">                .parseSignedClaims(token)</span>
+<span class="nc" id="L176">                .getPayload();</span>
+
+<span class="nc" id="L178">        return claims.get(&quot;role&quot;, String.class);</span>
+    }
+
+    /**
+     * Gets the expiration date from the JWT token.
+     * 
+     * @param token The JWT token
+     * @return The expiration date
+     */
+    public Date getExpirationDateFromToken(String token) {
+<span class="nc" id="L188">        Claims claims = Jwts.parser()</span>
+<span class="nc" id="L189">                .verifyWith(secretKey)</span>
+<span class="nc" id="L190">                .build()</span>
+<span class="nc" id="L191">                .parseSignedClaims(token)</span>
+<span class="nc" id="L192">                .getPayload();</span>
+
+<span class="nc" id="L194">        return claims.getExpiration();</span>
+    }
+
+    /**
+     * Validates a JWT token.
+     * 
+     * @param token The JWT token to validate
+     * @return true if the token is valid
+     */
+    public boolean validateToken(String token) {
+        try {
+<span class="nc" id="L205">            Jwts.parser()</span>
+<span class="nc" id="L206">                    .verifyWith(secretKey)</span>
+<span class="nc" id="L207">                    .build()</span>
+<span class="nc" id="L208">                    .parseSignedClaims(token);</span>
+<span class="nc" id="L209">            return true;</span>
+<span class="nc" id="L210">        } catch (SecurityException ex) {</span>
+<span class="nc" id="L211">            log.error(&quot;Invalid JWT signature: {}&quot;, ex.getMessage());</span>
+<span class="nc" id="L212">        } catch (MalformedJwtException ex) {</span>
+<span class="nc" id="L213">            log.error(&quot;Invalid JWT token: {}&quot;, ex.getMessage());</span>
+<span class="nc" id="L214">        } catch (ExpiredJwtException ex) {</span>
+<span class="nc" id="L215">            log.error(&quot;Expired JWT token: {}&quot;, ex.getMessage());</span>
+<span class="nc" id="L216">        } catch (UnsupportedJwtException ex) {</span>
+<span class="nc" id="L217">            log.error(&quot;Unsupported JWT token: {}&quot;, ex.getMessage());</span>
+<span class="nc" id="L218">        } catch (IllegalArgumentException ex) {</span>
+<span class="nc" id="L219">            log.error(&quot;JWT claims string is empty: {}&quot;, ex.getMessage());</span>
+<span class="nc" id="L220">        } catch (Exception ex) {</span>
+<span class="nc" id="L221">            log.error(&quot;JWT token validation error: {}&quot;, ex.getMessage());</span>
+        }
+<span class="nc" id="L223">        return false;</span>
+    }
+
+    /**
+     * Checks if a token is expired.
+     * 
+     * @param token The JWT token
+     * @return true if the token is expired
+     */
+    public boolean isTokenExpired(String token) {
+        try {
+<span class="nc" id="L234">            Date expiration = getExpirationDateFromToken(token);</span>
+<span class="nc" id="L235">            return expiration.before(new Date());</span>
+<span class="nc" id="L236">        } catch (Exception e) {</span>
+<span class="nc" id="L237">            return true; // Consider invalid tokens as expired</span>
+        }
+    }
+
+    /**
+     * Gets the remaining time until token expiration.
+     * 
+     * @param token The JWT token
+     * @return Remaining time in milliseconds, or 0 if expired/invalid
+     */
+    public long getRemainingTimeMs(String token) {
+        try {
+<span class="nc" id="L249">            Date expiration = getExpirationDateFromToken(token);</span>
+<span class="nc" id="L250">            long remainingTime = expiration.getTime() - new Date().getTime();</span>
+<span class="nc" id="L251">            return Math.max(0, remainingTime);</span>
+<span class="nc" id="L252">        } catch (Exception e) {</span>
+<span class="nc" id="L253">            return 0;</span>
+        }
+    }
+
+    /**
+     * Checks if a token needs refresh (expires within a certain threshold).
+     * 
+     * @param token The JWT token
+     * @param thresholdMs The threshold in milliseconds
+     * @return true if the token needs refresh
+     */
+    public boolean needsRefresh(String token, long thresholdMs) {
+<span class="nc bnc" id="L265" title="All 2 branches missed.">        return getRemainingTimeMs(token) &lt; thresholdMs;</span>
+    }
+
+    /**
+     * Extracts all claims from the token.
+     * 
+     * @param token The JWT token
+     * @return Claims object containing all token claims
+     */
+    public Claims getAllClaimsFromToken(String token) {
+<span class="nc" id="L275">        return Jwts.parser()</span>
+<span class="nc" id="L276">                .verifyWith(secretKey)</span>
+<span class="nc" id="L277">                .build()</span>
+<span class="nc" id="L278">                .parseSignedClaims(token)</span>
+<span class="nc" id="L279">                .getPayload();</span>
+    }
+
+    /**
+     * Creates a token with custom claims.
+     * 
+     * @param userPrincipal The user principal
+     * @param customClaims Additional custom claims
+     * @param expirationMs Expiration time in milliseconds
+     * @return JWT token string
+     */
+    public String createCustomToken(UserPrincipal userPrincipal, 
+                                   java.util.Map&lt;String, Object&gt; customClaims, 
+                                   long expirationMs) {
+<span class="nc" id="L293">        Date now = new Date();</span>
+<span class="nc" id="L294">        Date expiryDate = new Date(now.getTime() + expirationMs);</span>
+
+<span class="nc" id="L296">        JwtBuilder builder = Jwts.builder()</span>
+<span class="nc" id="L297">                .subject(Long.toString(userPrincipal.getId()))</span>
+<span class="nc" id="L298">                .issuedAt(now)</span>
+<span class="nc" id="L299">                .expiration(expiryDate)</span>
+<span class="nc" id="L300">                .issuer(issuer)</span>
+<span class="nc" id="L301">                .claim(&quot;username&quot;, userPrincipal.getUsername())</span>
+<span class="nc" id="L302">                .claim(&quot;email&quot;, userPrincipal.getEmail())</span>
+<span class="nc" id="L303">                .claim(&quot;role&quot;, userPrincipal.getRole());</span>
+
+        // Add custom claims
+<span class="nc bnc" id="L306" title="All 2 branches missed.">        if (customClaims != null) {</span>
+<span class="nc" id="L307">            customClaims.forEach(builder::claim);</span>
+        }
+
+<span class="nc" id="L310">        return builder.signWith(secretKey).compact();</span>
+    }
+
+    /**
+     * Gets token expiration configuration.
+     * 
+     * @return Token expiration in milliseconds
+     */
+    public long getTokenExpiration() {
+<span class="nc" id="L319">        return jwtExpirationMs;</span>
+    }
+
+    /**
+     * Gets refresh token expiration configuration.
+     * 
+     * @return Refresh token expiration in milliseconds
+     */
+    public long getRefreshTokenExpiration() {
+<span class="nc" id="L328">        return jwtRefreshExpirationMs;</span>
+    }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.11.202310140853</span></div></body></html>

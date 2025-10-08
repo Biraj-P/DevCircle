@@ -1,0 +1,308 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>ProgrammingLanguage.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">DevCircle Backend</a> &gt; <a href="index.source.html" class="el_package">com.devcircle.entity</a> &gt; <span class="el_source">ProgrammingLanguage.java</span></div><h1>ProgrammingLanguage.java</h1><pre class="source lang-java linenums"><span class="nc" id="L1">package com.devcircle.entity;</span>
+
+/**
+ * Enumeration representing programming languages supported by the DevCircle platform.
+ * 
+ * This enum defines the programming languages that users can work with,
+ * including compilation and execution capabilities for each language.
+ * 
+ * @author DevCircle Team
+ * @version 1.0.0
+ * @since 2025-10-08
+ */
+<span class="nc" id="L13">public enum ProgrammingLanguage {</span>
+    
+<span class="nc" id="L15">    /**</span>
+     * Java programming language.
+     */
+<span class="nc" id="L18">    JAVA(&quot;Java&quot;, &quot;java&quot;, new String[]{&quot;.java&quot;}, true, false, &quot;11&quot;),</span>
+    
+<span class="nc" id="L20">    /**</span>
+     * Python programming language.
+     */
+<span class="nc" id="L23">    PYTHON(&quot;Python&quot;, &quot;python&quot;, new String[]{&quot;.py&quot;}, false, true, &quot;3.9&quot;),</span>
+    
+<span class="nc" id="L25">    /**</span>
+     * JavaScript programming language.
+     */
+<span class="nc" id="L28">    JAVASCRIPT(&quot;JavaScript&quot;, &quot;javascript&quot;, new String[]{&quot;.js&quot;, &quot;.mjs&quot;}, false, true, &quot;ES2022&quot;),</span>
+    
+<span class="nc" id="L30">    /**</span>
+     * TypeScript programming language.
+     */
+<span class="nc" id="L33">    TYPESCRIPT(&quot;TypeScript&quot;, &quot;typescript&quot;, new String[]{&quot;.ts&quot;}, true, false, &quot;5.0&quot;),</span>
+    
+<span class="nc" id="L35">    /**</span>
+     * C++ programming language.
+     */
+<span class="nc" id="L38">    CPP(&quot;C++&quot;, &quot;cpp&quot;, new String[]{&quot;.cpp&quot;, &quot;.cc&quot;, &quot;.cxx&quot;}, true, false, &quot;17&quot;),</span>
+    
+<span class="nc" id="L40">    /**</span>
+     * C programming language.
+     */
+<span class="nc" id="L43">    C(&quot;C&quot;, &quot;c&quot;, new String[]{&quot;.c&quot;}, true, false, &quot;C11&quot;),</span>
+    
+<span class="nc" id="L45">    /**</span>
+     * C# programming language.
+     */
+<span class="nc" id="L48">    CSHARP(&quot;C#&quot;, &quot;csharp&quot;, new String[]{&quot;.cs&quot;}, true, false, &quot;.NET 7&quot;),</span>
+    
+<span class="nc" id="L50">    /**</span>
+     * Go programming language.
+     */
+<span class="nc" id="L53">    GO(&quot;Go&quot;, &quot;go&quot;, new String[]{&quot;.go&quot;}, true, false, &quot;1.21&quot;),</span>
+    
+<span class="nc" id="L55">    /**</span>
+     * Rust programming language.
+     */
+<span class="nc" id="L58">    RUST(&quot;Rust&quot;, &quot;rust&quot;, new String[]{&quot;.rs&quot;}, true, false, &quot;1.70&quot;),</span>
+    
+<span class="nc" id="L60">    /**</span>
+     * PHP programming language.
+     */
+<span class="nc" id="L63">    PHP(&quot;PHP&quot;, &quot;php&quot;, new String[]{&quot;.php&quot;}, false, true, &quot;8.2&quot;),</span>
+    
+<span class="nc" id="L65">    /**</span>
+     * Ruby programming language.
+     */
+<span class="nc" id="L68">    RUBY(&quot;Ruby&quot;, &quot;ruby&quot;, new String[]{&quot;.rb&quot;}, false, true, &quot;3.2&quot;),</span>
+    
+<span class="nc" id="L70">    /**</span>
+     * Swift programming language.
+     */
+<span class="nc" id="L73">    SWIFT(&quot;Swift&quot;, &quot;swift&quot;, new String[]{&quot;.swift&quot;}, true, false, &quot;5.8&quot;),</span>
+    
+<span class="nc" id="L75">    /**</span>
+     * Kotlin programming language.
+     */
+<span class="nc" id="L78">    KOTLIN(&quot;Kotlin&quot;, &quot;kotlin&quot;, new String[]{&quot;.kt&quot;}, true, false, &quot;1.8&quot;),</span>
+    
+<span class="nc" id="L80">    /**</span>
+     * Scala programming language.
+     */
+<span class="nc" id="L83">    SCALA(&quot;Scala&quot;, &quot;scala&quot;, new String[]{&quot;.scala&quot;}, true, false, &quot;2.13&quot;),</span>
+    
+<span class="nc" id="L85">    /**</span>
+     * R programming language.
+     */
+<span class="nc" id="L88">    R(&quot;R&quot;, &quot;r&quot;, new String[]{&quot;.r&quot;, &quot;.R&quot;}, false, true, &quot;4.3&quot;),</span>
+    
+<span class="nc" id="L90">    /**</span>
+     * HTML markup language.
+     */
+<span class="nc" id="L93">    HTML(&quot;HTML&quot;, &quot;html&quot;, new String[]{&quot;.html&quot;, &quot;.htm&quot;}, false, false, &quot;HTML5&quot;),</span>
+    
+<span class="nc" id="L95">    /**</span>
+     * CSS stylesheet language.
+     */
+<span class="nc" id="L98">    CSS(&quot;CSS&quot;, &quot;css&quot;, new String[]{&quot;.css&quot;}, false, false, &quot;CSS3&quot;),</span>
+    
+<span class="nc" id="L100">    /**</span>
+     * SQL query language.
+     */
+<span class="nc" id="L103">    SQL(&quot;SQL&quot;, &quot;sql&quot;, new String[]{&quot;.sql&quot;}, false, true, &quot;ANSI SQL&quot;),</span>
+    
+<span class="nc" id="L105">    /**</span>
+     * Shell scripting language.
+     */
+<span class="nc" id="L108">    SHELL(&quot;Shell&quot;, &quot;shell&quot;, new String[]{&quot;.sh&quot;, &quot;.bash&quot;}, false, true, &quot;Bash 5.0&quot;),</span>
+    
+<span class="nc" id="L110">    /**</span>
+     * PowerShell scripting language.
+     */
+<span class="nc" id="L113">    POWERSHELL(&quot;PowerShell&quot;, &quot;powershell&quot;, new String[]{&quot;.ps1&quot;}, false, true, &quot;7.0&quot;),</span>
+    
+<span class="nc" id="L115">    /**</span>
+     * JSON data format.
+     */
+<span class="nc" id="L118">    JSON(&quot;JSON&quot;, &quot;json&quot;, new String[]{&quot;.json&quot;}, false, false, &quot;JSON&quot;),</span>
+    
+<span class="nc" id="L120">    /**</span>
+     * XML markup language.
+     */
+<span class="nc" id="L123">    XML(&quot;XML&quot;, &quot;xml&quot;, new String[]{&quot;.xml&quot;}, false, false, &quot;XML 1.0&quot;),</span>
+    
+<span class="nc" id="L125">    /**</span>
+     * YAML data serialization standard.
+     */
+<span class="nc" id="L128">    YAML(&quot;YAML&quot;, &quot;yaml&quot;, new String[]{&quot;.yml&quot;, &quot;.yaml&quot;}, false, false, &quot;YAML 1.2&quot;),</span>
+    
+<span class="nc" id="L130">    /**</span>
+     * Markdown markup language.
+     */
+<span class="nc" id="L133">    MARKDOWN(&quot;Markdown&quot;, &quot;markdown&quot;, new String[]{&quot;.md&quot;, &quot;.markdown&quot;}, false, false, &quot;CommonMark&quot;),</span>
+    
+<span class="nc" id="L135">    /**</span>
+     * Plain text files.
+     */
+<span class="nc" id="L138">    TEXT(&quot;Plain Text&quot;, &quot;text&quot;, new String[]{&quot;.txt&quot;}, false, false, &quot;UTF-8&quot;);</span>
+
+    private final String displayName;
+    private final String identifier;
+    private final String[] fileExtensions;
+    private final boolean compilable;
+    private final boolean interpretable;
+    private final String version;
+
+    /**
+     * Constructor for ProgrammingLanguage enum.
+     * 
+     * @param displayName The human-readable name for the language
+     * @param identifier The internal identifier for the language
+     * @param fileExtensions Array of file extensions associated with the language
+     * @param compilable Whether the language supports compilation
+     * @param interpretable Whether the language supports interpretation
+     * @param version The version or standard of the language
+     */
+<span class="nc" id="L157">    ProgrammingLanguage(String displayName, String identifier, String[] fileExtensions, </span>
+                       boolean compilable, boolean interpretable, String version) {
+<span class="nc" id="L159">        this.displayName = displayName;</span>
+<span class="nc" id="L160">        this.identifier = identifier;</span>
+<span class="nc" id="L161">        this.fileExtensions = fileExtensions;</span>
+<span class="nc" id="L162">        this.compilable = compilable;</span>
+<span class="nc" id="L163">        this.interpretable = interpretable;</span>
+<span class="nc" id="L164">        this.version = version;</span>
+<span class="nc" id="L165">    }</span>
+
+    /**
+     * Gets the display name of the language.
+     * 
+     * @return The human-readable language name
+     */
+    public String getDisplayName() {
+<span class="nc" id="L173">        return displayName;</span>
+    }
+
+    /**
+     * Gets the internal identifier of the language.
+     * 
+     * @return The language identifier
+     */
+    public String getIdentifier() {
+<span class="nc" id="L182">        return identifier;</span>
+    }
+
+    /**
+     * Gets the file extensions associated with the language.
+     * 
+     * @return Array of file extensions
+     */
+    public String[] getFileExtensions() {
+<span class="nc" id="L191">        return fileExtensions.clone();</span>
+    }
+
+    /**
+     * Checks if the language supports compilation.
+     * 
+     * @return true if the language is compilable
+     */
+    public boolean isCompilable() {
+<span class="nc" id="L200">        return compilable;</span>
+    }
+
+    /**
+     * Checks if the language supports interpretation.
+     * 
+     * @return true if the language is interpretable
+     */
+    public boolean isInterpretable() {
+<span class="nc" id="L209">        return interpretable;</span>
+    }
+
+    /**
+     * Checks if the language supports execution (compilation or interpretation).
+     * 
+     * @return true if the language is executable
+     */
+    public boolean isExecutable() {
+<span class="nc bnc" id="L218" title="All 4 branches missed.">        return compilable || interpretable;</span>
+    }
+
+    /**
+     * Gets the version or standard of the language.
+     * 
+     * @return The language version
+     */
+    public String getVersion() {
+<span class="nc" id="L227">        return version;</span>
+    }
+
+    /**
+     * Finds a programming language by file extension.
+     * 
+     * @param extension The file extension (with or without dot)
+     * @return The matching language, or TEXT if no match found
+     */
+    public static ProgrammingLanguage getByExtension(String extension) {
+<span class="nc bnc" id="L237" title="All 2 branches missed.">        String normalizedExtension = extension.startsWith(&quot;.&quot;) ? extension : &quot;.&quot; + extension;</span>
+        
+<span class="nc bnc" id="L239" title="All 2 branches missed.">        for (ProgrammingLanguage language : values()) {</span>
+<span class="nc bnc" id="L240" title="All 2 branches missed.">            for (String ext : language.fileExtensions) {</span>
+<span class="nc bnc" id="L241" title="All 2 branches missed.">                if (ext.equalsIgnoreCase(normalizedExtension)) {</span>
+<span class="nc" id="L242">                    return language;</span>
+                }
+            }
+        }
+        
+<span class="nc" id="L247">        return TEXT; // Default to plain text</span>
+    }
+
+    /**
+     * Finds a programming language by identifier.
+     * 
+     * @param identifier The language identifier
+     * @return The matching language, or null if not found
+     */
+    public static ProgrammingLanguage getByIdentifier(String identifier) {
+<span class="nc bnc" id="L257" title="All 2 branches missed.">        for (ProgrammingLanguage language : values()) {</span>
+<span class="nc bnc" id="L258" title="All 2 branches missed.">            if (language.identifier.equalsIgnoreCase(identifier)) {</span>
+<span class="nc" id="L259">                return language;</span>
+            }
+        }
+<span class="nc" id="L262">        return null;</span>
+    }
+
+    /**
+     * Gets all executable programming languages.
+     * 
+     * @return Array of executable languages
+     */
+    public static ProgrammingLanguage[] getExecutableLanguages() {
+<span class="nc" id="L271">        return java.util.Arrays.stream(values())</span>
+<span class="nc" id="L272">                .filter(ProgrammingLanguage::isExecutable)</span>
+<span class="nc" id="L273">                .toArray(ProgrammingLanguage[]::new);</span>
+    }
+
+    /**
+     * Gets the default programming language for new projects.
+     * 
+     * @return The default programming language
+     */
+    public static ProgrammingLanguage getDefault() {
+<span class="nc" id="L282">        return JAVASCRIPT;</span>
+    }
+
+    /**
+     * Gets the MIME type for the language.
+     * 
+     * @return The MIME type string
+     */
+    public String getMimeType() {
+<span class="nc bnc" id="L291" title="All 13 branches missed.">        switch (this) {</span>
+<span class="nc" id="L292">            case JAVA: return &quot;text/x-java-source&quot;;</span>
+<span class="nc" id="L293">            case PYTHON: return &quot;text/x-python&quot;;</span>
+<span class="nc" id="L294">            case JAVASCRIPT: return &quot;application/javascript&quot;;</span>
+<span class="nc" id="L295">            case TYPESCRIPT: return &quot;application/typescript&quot;;</span>
+<span class="nc" id="L296">            case CPP: case C: return &quot;text/x-c&quot;;</span>
+<span class="nc" id="L297">            case CSHARP: return &quot;text/x-csharp&quot;;</span>
+<span class="nc" id="L298">            case HTML: return &quot;text/html&quot;;</span>
+<span class="nc" id="L299">            case CSS: return &quot;text/css&quot;;</span>
+<span class="nc" id="L300">            case JSON: return &quot;application/json&quot;;</span>
+<span class="nc" id="L301">            case XML: return &quot;application/xml&quot;;</span>
+<span class="nc" id="L302">            case YAML: return &quot;application/x-yaml&quot;;</span>
+<span class="nc" id="L303">            case MARKDOWN: return &quot;text/markdown&quot;;</span>
+<span class="nc" id="L304">            default: return &quot;text/plain&quot;;</span>
+        }
+    }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.11.202310140853</span></div></body></html>

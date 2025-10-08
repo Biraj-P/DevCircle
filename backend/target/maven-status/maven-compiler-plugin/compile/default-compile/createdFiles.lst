@@ -1,0 +1,11 @@
+com\devcircle\service\UserService$UserStatistics.class
+com\devcircle\service\UserService.class
+com\devcircle\repository\UserRepository.class
+com\devcircle\entity\AccessLevel$ProjectAction.class
+com\devcircle\entity\TeamRole.class
+com\devcircle\service\UserService$UserStatistics$UserStatisticsBuilder.class
+com\devcircle\security\JwtAuthenticationEntryPoint.class
+com\devcircle\entity\AccessLevel.class
+com\devcircle\entity\UserRole.class
+com\devcircle\entity\User$UserBuilder.class
+com\devcircle\entity\User.class

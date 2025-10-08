@@ -1,0 +1,128 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>ProjectVisibility.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">DevCircle Backend</a> &gt; <a href="index.source.html" class="el_package">com.devcircle.entity</a> &gt; <span class="el_source">ProjectVisibility.java</span></div><h1>ProjectVisibility.java</h1><pre class="source lang-java linenums">package com.devcircle.entity;
+
+/**
+ * Enumeration representing project visibility levels in the DevCircle platform.
+ * 
+ * This enum defines who can access and view projects, providing different
+ * levels of privacy and collaboration control.
+ * 
+ * @author DevCircle Team
+ * @version 1.0.0
+ * @since 2025-10-08
+ */
+<span class="nc" id="L13">public enum ProjectVisibility {</span>
+    
+<span class="nc" id="L15">    /**</span>
+     * Public projects are visible to all users.
+     * 
+     * Characteristics:
+     * - Anyone can view the project
+     * - Project appears in public listings
+     * - Can be discovered through search
+     * - Suitable for open-source projects
+     */
+<span class="nc" id="L24">    PUBLIC(&quot;Public&quot;, &quot;Visible to all users&quot;, true),</span>
+    
+<span class="nc" id="L26">    /**</span>
+     * Private projects are only visible to the owner and explicit collaborators.
+     * 
+     * Characteristics:
+     * - Only owner and collaborators can access
+     * - Does not appear in public listings
+     * - Not discoverable through search by non-collaborators
+     * - Default for new projects
+     */
+<span class="nc" id="L35">    PRIVATE(&quot;Private&quot;, &quot;Visible only to owner and collaborators&quot;, false),</span>
+    
+<span class="nc" id="L37">    /**</span>
+     * Team-only projects are visible to all team members.
+     * 
+     * Characteristics:
+     * - Visible to all members of the associated team
+     * - Does not appear in public listings
+     * - Can be discovered by team members only
+     * - Useful for team-internal projects
+     */
+<span class="nc" id="L46">    TEAM_ONLY(&quot;Team Only&quot;, &quot;Visible to team members only&quot;, false);</span>
+
+    private final String displayName;
+    private final String description;
+    private final boolean isPublic;
+
+    /**
+     * Constructor for ProjectVisibility enum.
+     * 
+     * @param displayName The human-readable name for the visibility level
+     * @param description The description of the visibility level
+     * @param isPublic Whether this visibility level makes the project public
+     */
+<span class="nc" id="L59">    ProjectVisibility(String displayName, String description, boolean isPublic) {</span>
+<span class="nc" id="L60">        this.displayName = displayName;</span>
+<span class="nc" id="L61">        this.description = description;</span>
+<span class="nc" id="L62">        this.isPublic = isPublic;</span>
+<span class="nc" id="L63">    }</span>
+
+    /**
+     * Gets the display name of the visibility level.
+     * 
+     * @return The human-readable visibility name
+     */
+    public String getDisplayName() {
+<span class="nc" id="L71">        return displayName;</span>
+    }
+
+    /**
+     * Gets the description of the visibility level.
+     * 
+     * @return The visibility description
+     */
+    public String getDescription() {
+<span class="nc" id="L80">        return description;</span>
+    }
+
+    /**
+     * Checks if this visibility level makes the project publicly accessible.
+     * 
+     * @return true if the project is public
+     */
+    public boolean isPublic() {
+<span class="nc" id="L89">        return isPublic;</span>
+    }
+
+    /**
+     * Checks if this visibility level restricts access to specific users.
+     * 
+     * @return true if access is restricted
+     */
+    public boolean isRestricted() {
+<span class="nc bnc" id="L98" title="All 2 branches missed.">        return !isPublic;</span>
+    }
+
+    /**
+     * Gets the default visibility for new projects.
+     * 
+     * @return The default project visibility
+     */
+    public static ProjectVisibility getDefault() {
+<span class="nc" id="L107">        return PRIVATE;</span>
+    }
+
+    /**
+     * Gets the most restrictive visibility level.
+     * 
+     * @return The most restrictive visibility
+     */
+    public static ProjectVisibility getMostRestrictive() {
+<span class="nc" id="L116">        return PRIVATE;</span>
+    }
+
+    /**
+     * Gets the least restrictive visibility level.
+     * 
+     * @return The least restrictive visibility
+     */
+    public static ProjectVisibility getLeastRestrictive() {
+<span class="nc" id="L125">        return PUBLIC;</span>
+    }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.11.202310140853</span></div></body></html>

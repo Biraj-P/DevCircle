@@ -1,0 +1,279 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>Team.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">DevCircle Backend</a> &gt; <a href="index.source.html" class="el_package">com.devcircle.entity</a> &gt; <span class="el_source">Team.java</span></div><h1>Team.java</h1><pre class="source lang-java linenums">package com.devcircle.entity;
+
+import jakarta.persistence.*;
+import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.Size;
+import lombok.AllArgsConstructor;
+import lombok.Builder;
+import lombok.Data;
+import lombok.NoArgsConstructor;
+import org.hibernate.annotations.CreationTimestamp;
+import org.hibernate.annotations.UpdateTimestamp;
+
+import java.time.LocalDateTime;
+import java.util.HashSet;
+import java.util.Set;
+import java.util.stream.Collectors;
+
+/**
+ * Team entity representing a collaborative team in the DevCircle platform.
+ * 
+ * Teams allow users to organize into groups for better collaboration and
+ * project management. Each team has an owner and multiple members with
+ * different roles and permissions.
+ * 
+ * Features:
+ * - Hierarchical role-based access control
+ * - Project sharing within teams
+ * - Member management capabilities
+ * - Activity tracking
+ * 
+ * @author DevCircle Team
+ * @version 1.0.0
+ * @since 2025-10-08
+ */
+@Entity
+@Table(name = &quot;teams&quot;, indexes = {
+    @Index(name = &quot;idx_team_name&quot;, columnList = &quot;name&quot;),
+    @Index(name = &quot;idx_team_owner&quot;, columnList = &quot;owner_id&quot;),
+    @Index(name = &quot;idx_team_created_at&quot;, columnList = &quot;createdAt&quot;)
+})
+@Data
+@NoArgsConstructor
+@AllArgsConstructor
+@Builder
+public class Team {
+
+    @Id
+    @GeneratedValue(strategy = GenerationType.IDENTITY)
+    private Long id;
+
+    @Column(nullable = false, length = 100)
+    @NotBlank(message = &quot;Team name is required&quot;)
+    @Size(min = 2, max = 100, message = &quot;Team name must be between 2 and 100 characters&quot;)
+    private String name;
+
+    @Column(length = 500)
+    @Size(max = 500, message = &quot;Description cannot exceed 500 characters&quot;)
+    private String description;
+
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = &quot;owner_id&quot;, nullable = false)
+    private User owner;
+
+    @Column(nullable = false)
+    @Builder.Default
+    private Boolean isActive = true;
+
+    @CreationTimestamp
+    @Column(nullable = false, updatable = false)
+    private LocalDateTime createdAt;
+
+    @UpdateTimestamp
+    @Column(nullable = false)
+    private LocalDateTime updatedAt;
+
+    // Relationships
+    @OneToMany(mappedBy = &quot;team&quot;, cascade = CascadeType.ALL, fetch = FetchType.LAZY)
+    @Builder.Default
+    private Set&lt;TeamMember&gt; members = new HashSet&lt;&gt;();
+
+    @OneToMany(mappedBy = &quot;team&quot;, cascade = CascadeType.ALL, fetch = FetchType.LAZY)
+    @Builder.Default
+    private Set&lt;Project&gt; projects = new HashSet&lt;&gt;();
+
+    /**
+     * Adds a new member to the team with the specified role.
+     * 
+     * @param user The user to add as a team member
+     * @param role The role to assign to the member
+     * @return The created TeamMember entity
+     * @throws IllegalArgumentException if the user is already a member
+     */
+    public TeamMember addMember(User user, TeamRole role) {
+<span class="nc bnc" id="L94" title="All 2 branches missed.">        if (isMember(user)) {</span>
+<span class="nc" id="L95">            throw new IllegalArgumentException(&quot;User is already a member of this team&quot;);</span>
+        }
+
+<span class="nc" id="L98">        TeamMember teamMember = TeamMember.builder()</span>
+<span class="nc" id="L99">                .user(user)</span>
+<span class="nc" id="L100">                .team(this)</span>
+<span class="nc" id="L101">                .role(role)</span>
+<span class="nc" id="L102">                .isActive(true)</span>
+<span class="nc" id="L103">                .build();</span>
+
+<span class="nc" id="L105">        this.members.add(teamMember);</span>
+<span class="nc" id="L106">        return teamMember;</span>
+    }
+
+    /**
+     * Removes a member from the team.
+     * 
+     * @param user The user to remove from the team
+     * @return true if the member was removed, false if they weren't a member
+     * @throws IllegalArgumentException if trying to remove the team owner
+     */
+    public boolean removeMember(User user) {
+<span class="nc bnc" id="L117" title="All 2 branches missed.">        if (user.equals(this.owner)) {</span>
+<span class="nc" id="L118">            throw new IllegalArgumentException(&quot;Cannot remove the team owner&quot;);</span>
+        }
+
+<span class="nc" id="L121">        return this.members.removeIf(member -&gt; </span>
+<span class="nc bnc" id="L122" title="All 4 branches missed.">            member.getUser().equals(user) &amp;&amp; member.deactivate());</span>
+    }
+
+    /**
+     * Updates the role of an existing team member.
+     * 
+     * @param user The user whose role should be updated
+     * @param newRole The new role to assign
+     * @return true if the role was updated, false if the user is not a member
+     * @throws IllegalArgumentException if trying to change the owner's role
+     */
+    public boolean updateMemberRole(User user, TeamRole newRole) {
+<span class="nc bnc" id="L134" title="All 2 branches missed.">        if (user.equals(this.owner)) {</span>
+<span class="nc" id="L135">            throw new IllegalArgumentException(&quot;Cannot change the role of the team owner&quot;);</span>
+        }
+
+<span class="nc" id="L138">        return this.members.stream()</span>
+<span class="nc bnc" id="L139" title="All 4 branches missed.">                .filter(member -&gt; member.getUser().equals(user) &amp;&amp; member.isActive())</span>
+<span class="nc" id="L140">                .findFirst()</span>
+<span class="nc" id="L141">                .map(member -&gt; {</span>
+<span class="nc" id="L142">                    member.updateRole(newRole);</span>
+<span class="nc" id="L143">                    return true;</span>
+                })
+<span class="nc" id="L145">                .orElse(false);</span>
+    }
+
+    /**
+     * Gets all active members of the team.
+     * 
+     * @return Set of active team members
+     */
+    public Set&lt;TeamMember&gt; getActiveMembers() {
+<span class="nc" id="L154">        return this.members.stream()</span>
+<span class="nc" id="L155">                .filter(TeamMember::isActive)</span>
+<span class="nc" id="L156">                .collect(Collectors.toSet());</span>
+    }
+
+    /**
+     * Gets all members with a specific role.
+     * 
+     * @param role The role to filter by
+     * @return Set of team members with the specified role
+     */
+    public Set&lt;TeamMember&gt; getMembersByRole(TeamRole role) {
+<span class="nc" id="L166">        return getActiveMembers().stream()</span>
+<span class="nc bnc" id="L167" title="All 2 branches missed.">                .filter(member -&gt; member.getRole() == role)</span>
+<span class="nc" id="L168">                .collect(Collectors.toSet());</span>
+    }
+
+    /**
+     * Checks if a user is a member of this team.
+     * 
+     * @param user The user to check
+     * @return true if the user is an active member
+     */
+    public boolean isMember(User user) {
+<span class="nc" id="L178">        return getActiveMembers().stream()</span>
+<span class="nc" id="L179">                .anyMatch(member -&gt; member.getUser().equals(user));</span>
+    }
+
+    /**
+     * Checks if a user is the owner of this team.
+     * 
+     * @param user The user to check
+     * @return true if the user is the team owner
+     */
+    public boolean isOwner(User user) {
+<span class="nc" id="L189">        return this.owner.equals(user);</span>
+    }
+
+    /**
+     * Checks if a user has a specific role or higher in this team.
+     * 
+     * @param user The user to check
+     * @param requiredRole The minimum required role
+     * @return true if the user has the required role or higher
+     */
+    public boolean hasRole(User user, TeamRole requiredRole) {
+<span class="nc bnc" id="L200" title="All 2 branches missed.">        if (isOwner(user)) {</span>
+<span class="nc" id="L201">            return true; // Owner has all permissions</span>
+        }
+
+<span class="nc" id="L204">        return getActiveMembers().stream()</span>
+<span class="nc" id="L205">                .filter(member -&gt; member.getUser().equals(user))</span>
+<span class="nc" id="L206">                .findFirst()</span>
+<span class="nc" id="L207">                .map(member -&gt; member.getRole().hasPrivilegesOf(requiredRole))</span>
+<span class="nc" id="L208">                .orElse(false);</span>
+    }
+
+    /**
+     * Gets the total number of active members including the owner.
+     * 
+     * @return The count of active members
+     */
+    public int getMemberCount() {
+<span class="nc" id="L217">        return getActiveMembers().size() + 1; // +1 for the owner</span>
+    }
+
+    /**
+     * Gets the total number of projects owned by this team.
+     * 
+     * @return The count of team projects
+     */
+    public int getProjectCount() {
+<span class="nc" id="L226">        return this.projects.size();</span>
+    }
+
+    /**
+     * Deactivates the team.
+     * This is a soft delete operation.
+     */
+    public void deactivate() {
+<span class="nc" id="L234">        this.isActive = false;</span>
+        // Deactivate all members
+<span class="nc" id="L236">        this.members.forEach(TeamMember::deactivate);</span>
+<span class="nc" id="L237">    }</span>
+
+    /**
+     * Activates the team.
+     */
+    public void activate() {
+<span class="nc" id="L243">        this.isActive = true;</span>
+<span class="nc" id="L244">    }</span>
+
+    /**
+     * Updates the team information.
+     * 
+     * @param name The new team name
+     * @param description The new team description
+     */
+    public void updateInfo(String name, String description) {
+<span class="nc" id="L253">        this.name = name;</span>
+<span class="nc" id="L254">        this.description = description;</span>
+<span class="nc" id="L255">    }</span>
+
+    /**
+     * Transfers ownership of the team to another member.
+     * 
+     * @param newOwner The new owner (must be an existing member)
+     * @throws IllegalArgumentException if the new owner is not a member
+     */
+    public void transferOwnership(User newOwner) {
+<span class="nc bnc" id="L264" title="All 2 branches missed.">        if (!isMember(newOwner)) {</span>
+<span class="nc" id="L265">            throw new IllegalArgumentException(&quot;New owner must be an existing team member&quot;);</span>
+        }
+
+        // Remove the new owner from regular members
+<span class="nc" id="L269">        this.members.removeIf(member -&gt; member.getUser().equals(newOwner));</span>
+        
+        // Add the current owner as a regular admin member
+<span class="nc bnc" id="L272" title="All 2 branches missed.">        if (!this.owner.equals(newOwner)) {</span>
+<span class="nc" id="L273">            addMember(this.owner, TeamRole.ADMIN);</span>
+        }
+
+<span class="nc" id="L276">        this.owner = newOwner;</span>
+<span class="nc" id="L277">    }</span>
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.11.202310140853</span></div></body></html>

@@ -1,0 +1,315 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>ProjectCollaborator.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">DevCircle Backend</a> &gt; <a href="index.source.html" class="el_package">com.devcircle.entity</a> &gt; <span class="el_source">ProjectCollaborator.java</span></div><h1>ProjectCollaborator.java</h1><pre class="source lang-java linenums">package com.devcircle.entity;
+
+import jakarta.persistence.*;
+import lombok.AllArgsConstructor;
+import lombok.Builder;
+import lombok.Data;
+import lombok.NoArgsConstructor;
+import org.hibernate.annotations.CreationTimestamp;
+
+import java.time.LocalDateTime;
+
+/**
+ * ProjectCollaborator entity representing the relationship between a user and a project.
+ * 
+ * This entity manages the many-to-many relationship between users and projects,
+ * including access level permissions and collaboration status. It implements
+ * soft deletion to maintain audit trails and supports access level modifications.
+ * 
+ * Features:
+ * - Access level-based permissions
+ * - Soft deletion for audit trails
+ * - Collaboration activity tracking
+ * - Permission validation and updates
+ * 
+ * @author DevCircle Team
+ * @version 1.0.0
+ * @since 2025-10-08
+ */
+@Entity
+@Table(name = &quot;project_collaborators&quot;, 
+       uniqueConstraints = @UniqueConstraint(columnNames = {&quot;project_id&quot;, &quot;user_id&quot;}),
+       indexes = {
+           @Index(name = &quot;idx_collaborator_project&quot;, columnList = &quot;project_id&quot;),
+           @Index(name = &quot;idx_collaborator_user&quot;, columnList = &quot;user_id&quot;),
+           @Index(name = &quot;idx_collaborator_access&quot;, columnList = &quot;access_level&quot;),
+           @Index(name = &quot;idx_collaborator_added&quot;, columnList = &quot;addedAt&quot;)
+       })
+@Data
+@NoArgsConstructor
+@AllArgsConstructor
+@Builder
+public class ProjectCollaborator {
+
+    @Id
+    @GeneratedValue(strategy = GenerationType.IDENTITY)
+    private Long id;
+
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = &quot;project_id&quot;, nullable = false)
+    private Project project;
+
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = &quot;user_id&quot;, nullable = false)
+    private User user;
+
+    @Enumerated(EnumType.STRING)
+    @Column(name = &quot;access_level&quot;, nullable = false)
+    private AccessLevel accessLevel;
+
+    @CreationTimestamp
+    @Column(nullable = false, updatable = false)
+    private LocalDateTime addedAt;
+
+    @Column(nullable = false)
+    @Builder.Default
+    private Boolean isActive = true;
+
+    private LocalDateTime deactivatedAt;
+
+    /**
+     * Convenience method for isActive check.
+     * 
+     * @return true if the collaborator is active
+     */
+    public boolean isActive() {
+<span class="nc" id="L76">        return Boolean.TRUE.equals(isActive);</span>
+    }
+
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = &quot;added_by&quot;)
+    private User addedBy;
+
+    /**
+     * Checks if the collaborator has read access to the project.
+     * 
+     * @return true if the collaborator can read project content
+     */
+    public boolean hasReadAccess() {
+<span class="nc bnc" id="L89" title="All 4 branches missed.">        return isActive &amp;&amp; accessLevel.canRead();</span>
+    }
+
+    /**
+     * Checks if the collaborator has write access to the project.
+     * 
+     * @return true if the collaborator can modify project content
+     */
+    public boolean hasWriteAccess() {
+<span class="nc bnc" id="L98" title="All 4 branches missed.">        return isActive &amp;&amp; accessLevel.canWrite();</span>
+    }
+
+    /**
+     * Checks if the collaborator has administrative access to the project.
+     * 
+     * @return true if the collaborator can administer the project
+     */
+    public boolean hasAdminAccess() {
+<span class="nc bnc" id="L107" title="All 4 branches missed.">        return isActive &amp;&amp; accessLevel.canAdminister();</span>
+    }
+
+    /**
+     * Checks if the collaborator can perform a specific action.
+     * 
+     * @param requiredLevel The minimum access level required for the action
+     * @return true if the collaborator has sufficient access
+     */
+    public boolean canPerform(AccessLevel requiredLevel) {
+<span class="nc bnc" id="L117" title="All 4 branches missed.">        return isActive &amp;&amp; accessLevel.hasPrivilegesOf(requiredLevel);</span>
+    }
+
+    /**
+     * Checks if the collaborator can manage other collaborators.
+     * 
+     * @return true if the collaborator can manage others
+     */
+    public boolean canManageCollaborators() {
+<span class="nc bnc" id="L126" title="All 4 branches missed.">        return isActive &amp;&amp; accessLevel.canManageCollaborators();</span>
+    }
+
+    /**
+     * Checks if the collaborator can modify project settings.
+     * 
+     * @return true if the collaborator can modify settings
+     */
+    public boolean canModifySettings() {
+<span class="nc bnc" id="L135" title="All 4 branches missed.">        return isActive &amp;&amp; accessLevel.canModifySettings();</span>
+    }
+
+    /**
+     * Checks if the collaborator can participate in real-time collaboration.
+     * 
+     * @return true if the collaborator can collaborate in real-time
+     */
+    public boolean canCollaborate() {
+<span class="nc bnc" id="L144" title="All 4 branches missed.">        return isActive &amp;&amp; accessLevel.canCollaborate();</span>
+    }
+
+    /**
+     * Updates the collaborator's access level.
+     * 
+     * @param newAccessLevel The new access level to assign
+     */
+    public void updateAccessLevel(AccessLevel newAccessLevel) {
+<span class="nc" id="L153">        this.accessLevel = newAccessLevel;</span>
+<span class="nc" id="L154">    }</span>
+
+    /**
+     * Deactivates the collaboration (soft delete).
+     * This preserves the audit trail while removing active access.
+     * 
+     * @return true if the collaborator was successfully deactivated
+     */
+    public boolean deactivate() {
+<span class="nc bnc" id="L163" title="All 2 branches missed.">        if (this.isActive) {</span>
+<span class="nc" id="L164">            this.isActive = false;</span>
+<span class="nc" id="L165">            this.deactivatedAt = LocalDateTime.now();</span>
+<span class="nc" id="L166">            return true;</span>
+        }
+<span class="nc" id="L168">        return false;</span>
+    }
+
+    /**
+     * Reactivates the collaboration.
+     * 
+     * @return true if the collaborator was successfully reactivated
+     */
+    public boolean reactivate() {
+<span class="nc bnc" id="L177" title="All 2 branches missed.">        if (!this.isActive) {</span>
+<span class="nc" id="L178">            this.isActive = true;</span>
+<span class="nc" id="L179">            this.deactivatedAt = null;</span>
+<span class="nc" id="L180">            return true;</span>
+        }
+<span class="nc" id="L182">        return false;</span>
+    }
+
+    /**
+     * Gets the duration of the collaboration.
+     * 
+     * @return The duration from addition to now (or deactivation)
+     */
+    public java.time.Duration getCollaborationDuration() {
+<span class="nc bnc" id="L191" title="All 2 branches missed.">        LocalDateTime endTime = isActive ? LocalDateTime.now() : deactivatedAt;</span>
+<span class="nc" id="L192">        return java.time.Duration.between(addedAt, endTime);</span>
+    }
+
+    /**
+     * Gets the collaboration duration in days.
+     * 
+     * @return The number of days as a collaborator
+     */
+    public long getCollaborationDurationDays() {
+<span class="nc" id="L201">        return getCollaborationDuration().toDays();</span>
+    }
+
+    /**
+     * Checks if this collaborator can perform an action on another collaborator.
+     * 
+     * @param targetCollaborator The collaborator to perform action on
+     * @param action The action to perform
+     * @return true if the action is allowed
+     */
+    public boolean canPerformActionOn(ProjectCollaborator targetCollaborator, CollaboratorAction action) {
+<span class="nc bnc" id="L212" title="All 4 branches missed.">        if (!this.isActive || !targetCollaborator.isActive) {</span>
+<span class="nc" id="L213">            return false;</span>
+        }
+
+        // Can't perform actions on yourself (except view)
+<span class="nc bnc" id="L217" title="All 4 branches missed.">        if (this.equals(targetCollaborator) &amp;&amp; action != CollaboratorAction.VIEW_PROFILE) {</span>
+<span class="nc" id="L218">            return false;</span>
+        }
+
+<span class="nc bnc" id="L221" title="All 4 branches missed.">        switch (action) {</span>
+            case VIEW_PROFILE:
+<span class="nc" id="L223">                return true; // All collaborators can view each other</span>
+                
+            case MODIFY_ACCESS:
+                // Can only modify access if you're admin and target has lower access
+<span class="nc bnc" id="L227" title="All 4 branches missed.">                return this.hasAdminAccess() &amp;&amp; </span>
+<span class="nc" id="L228">                       this.accessLevel.ordinal() &gt; targetCollaborator.accessLevel.ordinal();</span>
+                
+            case REMOVE_COLLABORATOR:
+                // Can only remove if you're admin and target is not admin
+<span class="nc bnc" id="L232" title="All 2 branches missed.">                return this.hasAdminAccess() &amp;&amp; </span>
+<span class="nc bnc" id="L233" title="All 2 branches missed.">                       !targetCollaborator.hasAdminAccess();</span>
+                
+            default:
+<span class="nc" id="L236">                return false;</span>
+        }
+    }
+
+    /**
+     * Gets a human-readable representation of the collaboration duration.
+     * 
+     * @return Formatted duration string
+     */
+    public String getFormattedDuration() {
+<span class="nc" id="L246">        long days = getCollaborationDurationDays();</span>
+        
+<span class="nc bnc" id="L248" title="All 2 branches missed.">        if (days == 0) {</span>
+<span class="nc" id="L249">            return &quot;Today&quot;;</span>
+<span class="nc bnc" id="L250" title="All 2 branches missed.">        } else if (days == 1) {</span>
+<span class="nc" id="L251">            return &quot;1 day&quot;;</span>
+<span class="nc bnc" id="L252" title="All 2 branches missed.">        } else if (days &lt; 30) {</span>
+<span class="nc" id="L253">            return days + &quot; days&quot;;</span>
+<span class="nc bnc" id="L254" title="All 2 branches missed.">        } else if (days &lt; 365) {</span>
+<span class="nc" id="L255">            long months = days / 30;</span>
+<span class="nc bnc" id="L256" title="All 2 branches missed.">            return months + &quot; month&quot; + (months != 1 ? &quot;s&quot; : &quot;&quot;);</span>
+        } else {
+<span class="nc" id="L258">            long years = days / 365;</span>
+<span class="nc bnc" id="L259" title="All 2 branches missed.">            return years + &quot; year&quot; + (years != 1 ? &quot;s&quot; : &quot;&quot;);</span>
+        }
+    }
+
+    /**
+     * Checks if the collaboration is recent (within the last 7 days).
+     * 
+     * @return true if the collaboration started recently
+     */
+    public boolean isRecentCollaboration() {
+<span class="nc bnc" id="L269" title="All 2 branches missed.">        return getCollaborationDurationDays() &lt;= 7;</span>
+    }
+
+    /**
+     * Checks if this is a long-term collaboration (more than 30 days).
+     * 
+     * @return true if the collaboration is long-term
+     */
+    public boolean isLongTermCollaboration() {
+<span class="nc bnc" id="L278" title="All 2 branches missed.">        return getCollaborationDurationDays() &gt; 30;</span>
+    }
+
+    /**
+     * Enumeration of possible actions that can be performed on collaborators.
+     */
+<span class="nc" id="L284">    public enum CollaboratorAction {</span>
+<span class="nc" id="L285">        VIEW_PROFILE,</span>
+<span class="nc" id="L286">        MODIFY_ACCESS,</span>
+<span class="nc" id="L287">        REMOVE_COLLABORATOR</span>
+    }
+
+    @Override
+    public boolean equals(Object o) {
+<span class="nc bnc" id="L292" title="All 2 branches missed.">        if (this == o) return true;</span>
+<span class="nc bnc" id="L293" title="All 2 branches missed.">        if (!(o instanceof ProjectCollaborator)) return false;</span>
+<span class="nc" id="L294">        ProjectCollaborator that = (ProjectCollaborator) o;</span>
+<span class="nc bnc" id="L295" title="All 4 branches missed.">        return project != null &amp;&amp; user != null &amp;&amp; </span>
+<span class="nc bnc" id="L296" title="All 4 branches missed.">               project.equals(that.project) &amp;&amp; user.equals(that.user);</span>
+    }
+
+    @Override
+    public int hashCode() {
+<span class="nc" id="L301">        return getClass().hashCode();</span>
+    }
+
+    @Override
+    public String toString() {
+<span class="nc" id="L306">        return &quot;ProjectCollaborator{&quot; +</span>
+<span class="nc" id="L307">                &quot;id=&quot; + id +</span>
+<span class="nc" id="L308">                &quot;, accessLevel=&quot; + accessLevel +</span>
+<span class="nc" id="L309">                &quot;, isActive=&quot; + isActive +</span>
+<span class="nc" id="L310">                &quot;, addedAt=&quot; + addedAt +</span>
+<span class="nc" id="L311">                &quot;, duration=&quot; + getFormattedDuration() +</span>
+                &quot;}&quot;;
+    }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.11.202310140853</span></div></body></html>

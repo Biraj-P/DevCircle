@@ -1,0 +1,272 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>FileVersion.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">DevCircle Backend</a> &gt; <a href="index.source.html" class="el_package">com.devcircle.entity</a> &gt; <span class="el_source">FileVersion.java</span></div><h1>FileVersion.java</h1><pre class="source lang-java linenums">package com.devcircle.entity;
+
+import jakarta.persistence.*;
+import lombok.AllArgsConstructor;
+import lombok.Builder;
+import lombok.Data;
+import lombok.NoArgsConstructor;
+import org.hibernate.annotations.CreationTimestamp;
+
+import java.time.LocalDateTime;
+
+/**
+ * FileVersion entity representing a version snapshot of a project file.
+ * 
+ * This entity implements version control for project files, storing
+ * historical snapshots of file content and metadata. It supports:
+ * - Content versioning with hash-based change detection
+ * - Author tracking for each version
+ * - Commit messages for version context
+ * - File size tracking per version
+ * - Temporal ordering of versions
+ * 
+ * @author DevCircle Team
+ * @version 1.0.0
+ * @since 2025-10-08
+ */
+@Entity
+@Table(name = &quot;file_versions&quot;, indexes = {
+    @Index(name = &quot;idx_version_file&quot;, columnList = &quot;file_id&quot;),
+    @Index(name = &quot;idx_version_hash&quot;, columnList = &quot;version_hash&quot;),
+    @Index(name = &quot;idx_version_author&quot;, columnList = &quot;author_id&quot;),
+    @Index(name = &quot;idx_version_created&quot;, columnList = &quot;createdAt&quot;)
+})
+@Data
+@NoArgsConstructor
+@AllArgsConstructor
+@Builder
+public class FileVersion {
+
+    @Id
+    @GeneratedValue(strategy = GenerationType.IDENTITY)
+    private Long id;
+
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = &quot;file_id&quot;, nullable = false)
+    private ProjectFile file;
+
+    @Lob
+    @Column(nullable = false, columnDefinition = &quot;TEXT&quot;)
+    private String content;
+
+    @Column(name = &quot;version_hash&quot;, nullable = false, length = 64)
+    private String versionHash;
+
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = &quot;author_id&quot;, nullable = false)
+    private User author;
+
+    @CreationTimestamp
+    @Column(nullable = false, updatable = false)
+    private LocalDateTime createdAt;
+
+    @Column(length = 500)
+    private String commitMessage;
+
+    @Column(nullable = false)
+    @Builder.Default
+    private Long fileSize = 0L;
+
+    /**
+     * Compares this version with another version to identify differences.
+     * 
+     * @param other The other version to compare with
+     * @return A FileDiff object representing the differences
+     */
+    public FileDiff compareWith(FileVersion other) {
+<span class="nc bnc" id="L77" title="All 2 branches missed.">        if (other == null) {</span>
+<span class="nc" id="L78">            throw new IllegalArgumentException(&quot;Cannot compare with null version&quot;);</span>
+        }
+
+<span class="nc" id="L81">        return FileDiff.builder()</span>
+<span class="nc" id="L82">                .fromVersion(other)</span>
+<span class="nc" id="L83">                .toVersion(this)</span>
+<span class="nc" id="L84">                .fromContent(other.content)</span>
+<span class="nc" id="L85">                .toContent(this.content)</span>
+<span class="nc" id="L86">                .sizeDifference(this.fileSize - other.fileSize)</span>
+<span class="nc" id="L87">                .build();</span>
+    }
+
+    /**
+     * Checks if this version has the same content as another version.
+     * 
+     * @param other The other version to compare
+     * @return true if the content is identical
+     */
+    public boolean hasSameContentAs(FileVersion other) {
+<span class="nc bnc" id="L97" title="All 4 branches missed.">        return other != null &amp;&amp; this.versionHash.equals(other.versionHash);</span>
+    }
+
+    /**
+     * Gets the version number based on creation order within the file.
+     * Note: This is a computed property and would typically be calculated
+     * in the service layer or via a database query.
+     * 
+     * @return The version number (1-based)
+     */
+    public int getVersionNumber() {
+        // This would be calculated by counting versions created before this one
+        // Implementation would be in the service layer
+<span class="nc" id="L110">        throw new UnsupportedOperationException(&quot;Version number calculation should be done in service layer&quot;);</span>
+    }
+
+    /**
+     * Checks if this is the latest version of the file.
+     * Note: This would typically be determined in the service layer.
+     * 
+     * @return true if this is the latest version
+     */
+    public boolean isLatestVersion() {
+        // This would be determined by comparing with other versions
+        // Implementation would be in the service layer
+<span class="nc" id="L122">        throw new UnsupportedOperationException(&quot;Latest version check should be done in service layer&quot;);</span>
+    }
+
+    /**
+     * Gets the time elapsed since this version was created.
+     * 
+     * @return Duration since creation
+     */
+    public java.time.Duration getAgeFromNow() {
+<span class="nc" id="L131">        return java.time.Duration.between(createdAt, LocalDateTime.now());</span>
+    }
+
+    /**
+     * Gets a human-readable representation of the version age.
+     * 
+     * @return Formatted age string
+     */
+    public String getFormattedAge() {
+<span class="nc" id="L140">        java.time.Duration age = getAgeFromNow();</span>
+<span class="nc" id="L141">        long days = age.toDays();</span>
+<span class="nc" id="L142">        long hours = age.toHours() % 24;</span>
+<span class="nc" id="L143">        long minutes = age.toMinutes() % 60;</span>
+
+<span class="nc bnc" id="L145" title="All 2 branches missed.">        if (days &gt; 0) {</span>
+<span class="nc bnc" id="L146" title="All 2 branches missed.">            return days + &quot; day&quot; + (days != 1 ? &quot;s&quot; : &quot;&quot;) + &quot; ago&quot;;</span>
+<span class="nc bnc" id="L147" title="All 2 branches missed.">        } else if (hours &gt; 0) {</span>
+<span class="nc bnc" id="L148" title="All 2 branches missed.">            return hours + &quot; hour&quot; + (hours != 1 ? &quot;s&quot; : &quot;&quot;) + &quot; ago&quot;;</span>
+<span class="nc bnc" id="L149" title="All 2 branches missed.">        } else if (minutes &gt; 0) {</span>
+<span class="nc bnc" id="L150" title="All 2 branches missed.">            return minutes + &quot; minute&quot; + (minutes != 1 ? &quot;s&quot; : &quot;&quot;) + &quot; ago&quot;;</span>
+        } else {
+<span class="nc" id="L152">            return &quot;Just now&quot;;</span>
+        }
+    }
+
+    /**
+     * Gets the file size in a human-readable format.
+     * 
+     * @return Formatted file size string
+     */
+    public String getFormattedFileSize() {
+<span class="nc bnc" id="L162" title="All 2 branches missed.">        if (fileSize &lt; 1024) {</span>
+<span class="nc" id="L163">            return fileSize + &quot; B&quot;;</span>
+<span class="nc bnc" id="L164" title="All 2 branches missed.">        } else if (fileSize &lt; 1024 * 1024) {</span>
+<span class="nc" id="L165">            return String.format(&quot;%.1f KB&quot;, fileSize / 1024.0);</span>
+        } else {
+<span class="nc" id="L167">            return String.format(&quot;%.1f MB&quot;, fileSize / (1024.0 * 1024.0));</span>
+        }
+    }
+
+    /**
+     * Gets a short version of the commit message for display purposes.
+     * 
+     * @param maxLength The maximum length of the short message
+     * @return Truncated commit message
+     */
+    public String getShortCommitMessage(int maxLength) {
+<span class="nc bnc" id="L178" title="All 4 branches missed.">        if (commitMessage == null || commitMessage.length() &lt;= maxLength) {</span>
+<span class="nc" id="L179">            return commitMessage;</span>
+        }
+<span class="nc" id="L181">        return commitMessage.substring(0, maxLength - 3) + &quot;...&quot;;</span>
+    }
+
+    /**
+     * Gets a short version of the version hash for display.
+     * 
+     * @return First 8 characters of the hash
+     */
+    public String getShortHash() {
+<span class="nc bnc" id="L190" title="All 2 branches missed.">        return versionHash.length() &gt;= 8 ? versionHash.substring(0, 8) : versionHash;</span>
+    }
+
+    @Override
+    public boolean equals(Object o) {
+<span class="nc bnc" id="L195" title="All 2 branches missed.">        if (this == o) return true;</span>
+<span class="nc bnc" id="L196" title="All 2 branches missed.">        if (!(o instanceof FileVersion)) return false;</span>
+<span class="nc" id="L197">        FileVersion that = (FileVersion) o;</span>
+<span class="nc bnc" id="L198" title="All 4 branches missed.">        return id != null &amp;&amp; id.equals(that.id);</span>
+    }
+
+    @Override
+    public int hashCode() {
+<span class="nc" id="L203">        return getClass().hashCode();</span>
+    }
+
+    @Override
+    public String toString() {
+<span class="nc" id="L208">        return &quot;FileVersion{&quot; +</span>
+<span class="nc" id="L209">                &quot;id=&quot; + id +</span>
+<span class="nc" id="L210">                &quot;, versionHash='&quot; + getShortHash() + '\'' +</span>
+<span class="nc" id="L211">                &quot;, fileSize=&quot; + fileSize +</span>
+<span class="nc" id="L212">                &quot;, createdAt=&quot; + createdAt +</span>
+<span class="nc" id="L213">                &quot;, commitMessage='&quot; + getShortCommitMessage(30) + '\'' +</span>
+                &quot;}&quot;;
+    }
+
+    /**
+     * Inner class representing differences between two file versions.
+     */
+    @Data
+    @Builder
+    @NoArgsConstructor
+    @AllArgsConstructor
+    public static class FileDiff {
+        private FileVersion fromVersion;
+        private FileVersion toVersion;
+        private String fromContent;
+        private String toContent;
+        private Long sizeDifference;
+        private java.util.List&lt;LineChange&gt; lineChanges;
+
+        /**
+         * Calculates the percentage of content that changed.
+         * 
+         * @return Change percentage (0-100)
+         */
+        public double getChangePercentage() {
+<span class="nc bnc" id="L238" title="All 4 branches missed.">            if (fromContent == null || fromContent.isEmpty()) {</span>
+<span class="nc bnc" id="L239" title="All 4 branches missed.">                return toContent != null &amp;&amp; !toContent.isEmpty() ? 100.0 : 0.0;</span>
+            }
+
+<span class="nc" id="L242">            int fromLength = fromContent.length();</span>
+<span class="nc bnc" id="L243" title="All 2 branches missed.">            int toLength = toContent != null ? toContent.length() : 0;</span>
+<span class="nc" id="L244">            int maxLength = Math.max(fromLength, toLength);</span>
+
+<span class="nc bnc" id="L246" title="All 2 branches missed.">            if (maxLength == 0) return 0.0;</span>
+
+            // Simple change calculation based on length difference
+            // A more sophisticated diff algorithm could be implemented
+<span class="nc" id="L250">            return Math.abs(sizeDifference.doubleValue()) / maxLength * 100.0;</span>
+        }
+
+        /**
+         * Inner class representing a line change in the diff.
+         */
+        @Data
+        @Builder
+        @NoArgsConstructor
+        @AllArgsConstructor
+        public static class LineChange {
+            private int lineNumber;
+            private String oldContent;
+            private String newContent;
+            private ChangeType changeType;
+
+<span class="nc" id="L266">            public enum ChangeType {</span>
+<span class="nc" id="L267">                ADDED, DELETED, MODIFIED</span>
+            }
+        }
+    }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.11.202310140853</span></div></body></html>

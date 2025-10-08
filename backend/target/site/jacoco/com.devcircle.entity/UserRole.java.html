@@ -1,0 +1,115 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>UserRole.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">DevCircle Backend</a> &gt; <a href="index.source.html" class="el_package">com.devcircle.entity</a> &gt; <span class="el_source">UserRole.java</span></div><h1>UserRole.java</h1><pre class="source lang-java linenums">package com.devcircle.entity;
+
+/**
+ * Enumeration representing user roles in the DevCircle platform.
+ * 
+ * This enum defines the different levels of access and permissions that users
+ * can have within the system. The roles are hierarchical, with each role
+ * inheriting the permissions of the roles below it.
+ * 
+ * Role hierarchy (from lowest to highest):
+ * USER -&gt; MODERATOR -&gt; ADMIN
+ * 
+ * @author DevCircle Team
+ * @version 1.0.0
+ * @since 2025-10-08
+ */
+<span class="fc" id="L17">public enum UserRole {</span>
+    
+<span class="fc" id="L19">    /**</span>
+     * Regular user with basic platform access.
+     * 
+     * Permissions:
+     * - Create and manage own projects
+     * - Join teams when invited
+     * - Collaborate on shared projects
+     * - Use compilation services
+     * - Access public content
+     */
+<span class="fc" id="L29">    USER(&quot;Regular User&quot;, &quot;Basic platform access with project creation and collaboration&quot;),</span>
+    
+<span class="fc" id="L31">    /**</span>
+     * Moderator with enhanced administrative capabilities.
+     * 
+     * Permissions:
+     * - All USER permissions
+     * - Moderate user-generated content
+     * - Manage reported issues
+     * - Access to moderation tools
+     * - View platform analytics
+     */
+<span class="fc" id="L41">    MODERATOR(&quot;Moderator&quot;, &quot;Enhanced access with content moderation capabilities&quot;),</span>
+    
+<span class="fc" id="L43">    /**</span>
+     * Administrator with full platform access.
+     * 
+     * Permissions:
+     * - All MODERATOR permissions
+     * - Full user management
+     * - System configuration
+     * - Platform maintenance
+     * - Access to all content and settings
+     */
+<span class="fc" id="L53">    ADMIN(&quot;Administrator&quot;, &quot;Full platform access with all administrative privileges&quot;);</span>
+
+    private final String displayName;
+    private final String description;
+
+    /**
+     * Constructor for UserRole enum.
+     * 
+     * @param displayName The human-readable name for the role
+     * @param description The description of the role's capabilities
+     */
+<span class="fc" id="L64">    UserRole(String displayName, String description) {</span>
+<span class="fc" id="L65">        this.displayName = displayName;</span>
+<span class="fc" id="L66">        this.description = description;</span>
+<span class="fc" id="L67">    }</span>
+
+    /**
+     * Gets the display name of the role.
+     * 
+     * @return The human-readable role name
+     */
+    public String getDisplayName() {
+<span class="nc" id="L75">        return displayName;</span>
+    }
+
+    /**
+     * Gets the description of the role.
+     * 
+     * @return The role description
+     */
+    public String getDescription() {
+<span class="nc" id="L84">        return description;</span>
+    }
+
+    /**
+     * Checks if this role has higher or equal privileges than the specified role.
+     * 
+     * @param other The role to compare against
+     * @return true if this role has higher or equal privileges
+     */
+    public boolean hasPrivilegesOf(UserRole other) {
+<span class="nc bnc" id="L94" title="All 2 branches missed.">        return this.ordinal() &gt;= other.ordinal();</span>
+    }
+
+    /**
+     * Checks if this role is administrative (MODERATOR or ADMIN).
+     * 
+     * @return true if the role has administrative privileges
+     */
+    public boolean isAdministrative() {
+<span class="nc bnc" id="L103" title="All 4 branches missed.">        return this == MODERATOR || this == ADMIN;</span>
+    }
+
+    /**
+     * Gets the default role for new users.
+     * 
+     * @return The default user role
+     */
+    public static UserRole getDefaultRole() {
+<span class="nc" id="L112">        return USER;</span>
+    }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.11.202310140853</span></div></body></html>

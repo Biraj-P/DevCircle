@@ -1,0 +1,232 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>TeamMember.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">DevCircle Backend</a> &gt; <a href="index.source.html" class="el_package">com.devcircle.entity</a> &gt; <span class="el_source">TeamMember.java</span></div><h1>TeamMember.java</h1><pre class="source lang-java linenums">package com.devcircle.entity;
+
+import jakarta.persistence.*;
+import lombok.AllArgsConstructor;
+import lombok.Builder;
+import lombok.Data;
+import lombok.NoArgsConstructor;
+import org.hibernate.annotations.CreationTimestamp;
+
+import java.time.LocalDateTime;
+
+/**
+ * TeamMember entity representing the relationship between a user and a team.
+ * 
+ * This entity manages the many-to-many relationship between users and teams,
+ * including role-based permissions and membership status. It implements
+ * soft deletion to maintain audit trails.
+ * 
+ * Features:
+ * - Role-based access control
+ * - Soft deletion for audit trails
+ * - Membership activity tracking
+ * - Permission validation
+ * 
+ * @author DevCircle Team
+ * @version 1.0.0
+ * @since 2025-10-08
+ */
+@Entity
+@Table(name = &quot;team_members&quot;, 
+       uniqueConstraints = @UniqueConstraint(columnNames = {&quot;team_id&quot;, &quot;user_id&quot;}),
+       indexes = {
+           @Index(name = &quot;idx_team_member_team&quot;, columnList = &quot;team_id&quot;),
+           @Index(name = &quot;idx_team_member_user&quot;, columnList = &quot;user_id&quot;),
+           @Index(name = &quot;idx_team_member_role&quot;, columnList = &quot;role&quot;)
+       })
+@Data
+@NoArgsConstructor
+@AllArgsConstructor
+@Builder
+public class TeamMember {
+
+    @Id
+    @GeneratedValue(strategy = GenerationType.IDENTITY)
+    private Long id;
+
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = &quot;user_id&quot;, nullable = false)
+    private User user;
+
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = &quot;team_id&quot;, nullable = false)
+    private Team team;
+
+    @Enumerated(EnumType.STRING)
+    @Column(nullable = false)
+    private TeamRole role;
+
+    @CreationTimestamp
+    @Column(nullable = false, updatable = false)
+    private LocalDateTime joinedAt;
+
+    @Column(nullable = false)
+    @Builder.Default
+    private Boolean isActive = true;
+
+    private LocalDateTime deactivatedAt;
+
+    /**
+     * Convenience method for isActive check.
+     * 
+     * @return true if the member is active
+     */
+    public boolean isActive() {
+<span class="nc" id="L75">        return Boolean.TRUE.equals(isActive);</span>
+    }
+
+    /**
+     * Checks if the member has the specified permission level.
+     * 
+     * @param requiredRole The minimum required role
+     * @return true if the member has the required role or higher
+     */
+    public boolean hasPermission(TeamRole requiredRole) {
+<span class="nc bnc" id="L85" title="All 4 branches missed.">        return isActive &amp;&amp; role.hasPrivilegesOf(requiredRole);</span>
+    }
+
+    /**
+     * Checks if the member can edit content in the team.
+     * 
+     * @return true if the member can edit content
+     */
+    public boolean canEditContent() {
+<span class="nc bnc" id="L94" title="All 4 branches missed.">        return isActive &amp;&amp; role.canEditContent();</span>
+    }
+
+    /**
+     * Checks if the member can manage other team members.
+     * 
+     * @return true if the member can manage members
+     */
+    public boolean canManageMembers() {
+<span class="nc bnc" id="L103" title="All 4 branches missed.">        return isActive &amp;&amp; role.canManageMembers();</span>
+    }
+
+    /**
+     * Checks if the member has administrative privileges.
+     * 
+     * @return true if the member is an admin
+     */
+    public boolean isAdmin() {
+<span class="nc bnc" id="L112" title="All 4 branches missed.">        return isActive &amp;&amp; role.isAdministrative();</span>
+    }
+
+    /**
+     * Updates the member's role.
+     * 
+     * @param newRole The new role to assign
+     * @throws IllegalArgumentException if trying to assign OWNER role
+     */
+    public void updateRole(TeamRole newRole) {
+<span class="nc bnc" id="L122" title="All 2 branches missed.">        if (newRole == TeamRole.OWNER) {</span>
+<span class="nc" id="L123">            throw new IllegalArgumentException(&quot;Cannot assign OWNER role to team member&quot;);</span>
+        }
+<span class="nc" id="L125">        this.role = newRole;</span>
+<span class="nc" id="L126">    }</span>
+
+    /**
+     * Deactivates the team membership.
+     * This is a soft delete operation that preserves audit trails.
+     * 
+     * @return true if the member was successfully deactivated
+     */
+    public boolean deactivate() {
+<span class="nc bnc" id="L135" title="All 2 branches missed.">        if (this.isActive) {</span>
+<span class="nc" id="L136">            this.isActive = false;</span>
+<span class="nc" id="L137">            this.deactivatedAt = LocalDateTime.now();</span>
+<span class="nc" id="L138">            return true;</span>
+        }
+<span class="nc" id="L140">        return false;</span>
+    }
+
+    /**
+     * Reactivates the team membership.
+     * 
+     * @return true if the member was successfully reactivated
+     */
+    public boolean reactivate() {
+<span class="nc bnc" id="L149" title="All 2 branches missed.">        if (!this.isActive) {</span>
+<span class="nc" id="L150">            this.isActive = true;</span>
+<span class="nc" id="L151">            this.deactivatedAt = null;</span>
+<span class="nc" id="L152">            return true;</span>
+        }
+<span class="nc" id="L154">        return false;</span>
+    }
+
+    /**
+     * Gets the duration of the membership.
+     * 
+     * @return The duration from joining to now (or deactivation)
+     */
+    public long getMembershipDurationDays() {
+<span class="nc bnc" id="L163" title="All 2 branches missed.">        LocalDateTime endTime = isActive ? LocalDateTime.now() : deactivatedAt;</span>
+<span class="nc" id="L164">        return java.time.Duration.between(joinedAt, endTime).toDays();</span>
+    }
+
+    /**
+     * Checks if this member can perform an action on another member.
+     * 
+     * @param targetMember The member to perform action on
+     * @param action The action to perform
+     * @return true if the action is allowed
+     */
+    public boolean canPerformActionOn(TeamMember targetMember, MemberAction action) {
+<span class="nc bnc" id="L175" title="All 4 branches missed.">        if (!this.isActive || !targetMember.isActive) {</span>
+<span class="nc" id="L176">            return false;</span>
+        }
+
+<span class="nc bnc" id="L179" title="All 4 branches missed.">        switch (action) {</span>
+            case VIEW_PROFILE:
+<span class="nc" id="L181">                return true; // All active members can view each other</span>
+                
+            case MODIFY_ROLE:
+                // Can only modify role if you're admin and target is not admin, or you're owner
+<span class="nc bnc" id="L185" title="All 4 branches missed.">                return this.canManageMembers() &amp;&amp; </span>
+<span class="nc" id="L186">                       (this.role.ordinal() &gt; targetMember.role.ordinal());</span>
+                
+            case REMOVE_MEMBER:
+                // Can only remove if you're admin and target is not admin/owner
+<span class="nc bnc" id="L190" title="All 2 branches missed.">                return this.canManageMembers() &amp;&amp; </span>
+<span class="nc bnc" id="L191" title="All 2 branches missed.">                       targetMember.role != TeamRole.ADMIN &amp;&amp;</span>
+<span class="nc bnc" id="L192" title="All 2 branches missed.">                       targetMember.role != TeamRole.OWNER;</span>
+                
+            default:
+<span class="nc" id="L195">                return false;</span>
+        }
+    }
+
+    /**
+     * Enumeration of possible actions that can be performed on team members.
+     */
+<span class="nc" id="L202">    public enum MemberAction {</span>
+<span class="nc" id="L203">        VIEW_PROFILE,</span>
+<span class="nc" id="L204">        MODIFY_ROLE,</span>
+<span class="nc" id="L205">        REMOVE_MEMBER</span>
+    }
+
+    @Override
+    public boolean equals(Object o) {
+<span class="nc bnc" id="L210" title="All 2 branches missed.">        if (this == o) return true;</span>
+<span class="nc bnc" id="L211" title="All 2 branches missed.">        if (!(o instanceof TeamMember)) return false;</span>
+<span class="nc" id="L212">        TeamMember that = (TeamMember) o;</span>
+<span class="nc bnc" id="L213" title="All 4 branches missed.">        return user != null &amp;&amp; team != null &amp;&amp; </span>
+<span class="nc bnc" id="L214" title="All 4 branches missed.">               user.equals(that.user) &amp;&amp; team.equals(that.team);</span>
+    }
+
+    @Override
+    public int hashCode() {
+<span class="nc" id="L219">        return getClass().hashCode();</span>
+    }
+
+    @Override
+    public String toString() {
+<span class="nc" id="L224">        return &quot;TeamMember{&quot; +</span>
+<span class="nc" id="L225">                &quot;id=&quot; + id +</span>
+<span class="nc" id="L226">                &quot;, role=&quot; + role +</span>
+<span class="nc" id="L227">                &quot;, isActive=&quot; + isActive +</span>
+<span class="nc" id="L228">                &quot;, joinedAt=&quot; + joinedAt +</span>
+                &quot;}&quot;;
+    }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.11.202310140853</span></div></body></html>

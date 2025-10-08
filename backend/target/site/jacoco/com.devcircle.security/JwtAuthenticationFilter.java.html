@@ -1,0 +1,157 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>JwtAuthenticationFilter.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">DevCircle Backend</a> &gt; <a href="index.source.html" class="el_package">com.devcircle.security</a> &gt; <span class="el_source">JwtAuthenticationFilter.java</span></div><h1>JwtAuthenticationFilter.java</h1><pre class="source lang-java linenums">package com.devcircle.security;
+
+import jakarta.servlet.FilterChain;
+import jakarta.servlet.ServletException;
+import jakarta.servlet.http.HttpServletRequest;
+import jakarta.servlet.http.HttpServletResponse;
+import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
+import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
+import org.springframework.security.core.context.SecurityContextHolder;
+import org.springframework.security.core.userdetails.UserDetails;
+import org.springframework.security.web.authentication.WebAuthenticationDetailsSource;
+import org.springframework.stereotype.Component;
+import org.springframework.util.StringUtils;
+import org.springframework.web.filter.OncePerRequestFilter;
+
+import java.io.IOException;
+
+/**
+ * JWT Authentication Filter for processing JWT tokens in HTTP requests.
+ * 
+ * This filter intercepts incoming HTTP requests to extract and validate JWT tokens
+ * from the Authorization header. If a valid token is found, it sets up the
+ * Spring Security context with the authenticated user's information.
+ * 
+ * Features:
+ * - Extracts JWT tokens from Authorization Bearer header
+ * - Validates tokens using the JWT token provider
+ * - Loads user details and sets up security context
+ * - Handles invalid or expired tokens gracefully
+ * - Supports both access and refresh token validation
+ * 
+ * @author DevCircle Team
+ * @version 1.0.0
+ * @since 2025-10-08
+ */
+@Component
+@RequiredArgsConstructor
+<span class="nc" id="L39">@Slf4j</span>
+public class JwtAuthenticationFilter extends OncePerRequestFilter {
+
+    private final JwtTokenProvider jwtTokenProvider;
+    private final CustomUserDetailsService customUserDetailsService;
+
+    /**
+     * Processes each HTTP request to extract and validate JWT tokens.
+     * 
+     * This method is called once per request to check for JWT tokens in the
+     * Authorization header. If a valid token is found, it authenticates the
+     * user and sets up the security context.
+     * 
+     * @param request The HTTP request
+     * @param response The HTTP response
+     * @param filterChain The filter chain to continue processing
+     * @throws ServletException if servlet processing fails
+     * @throws IOException if I/O operations fail
+     */
+    @Override
+    protected void doFilterInternal(HttpServletRequest request, 
+                                   HttpServletResponse response, 
+                                   FilterChain filterChain) throws ServletException, IOException {
+
+        try {
+            // Extract JWT token from request
+<span class="nc" id="L65">            String jwt = getJwtFromRequest(request);</span>
+            
+<span class="nc bnc" id="L67" title="All 4 branches missed.">            if (StringUtils.hasText(jwt) &amp;&amp; jwtTokenProvider.validateToken(jwt)) {</span>
+                // Extract user ID from token
+<span class="nc" id="L69">                Long userId = jwtTokenProvider.getUserIdFromToken(jwt);</span>
+                
+                // Load user details
+<span class="nc" id="L72">                UserDetails userDetails = customUserDetailsService.loadUserById(userId);</span>
+                
+                // Create authentication token
+<span class="nc" id="L75">                UsernamePasswordAuthenticationToken authentication = </span>
+<span class="nc" id="L76">                        new UsernamePasswordAuthenticationToken(</span>
+<span class="nc" id="L77">                                userDetails, </span>
+<span class="nc" id="L78">                                null, </span>
+<span class="nc" id="L79">                                userDetails.getAuthorities()</span>
+                        );
+                
+                // Set authentication details
+<span class="nc" id="L83">                authentication.setDetails(new WebAuthenticationDetailsSource().buildDetails(request));</span>
+                
+                // Set the authentication in the security context
+<span class="nc" id="L86">                SecurityContextHolder.getContext().setAuthentication(authentication);</span>
+                
+<span class="nc" id="L88">                log.debug(&quot;Successfully authenticated user: {} for request: {}&quot;, </span>
+<span class="nc" id="L89">                         userDetails.getUsername(), request.getRequestURI());</span>
+<span class="nc bnc" id="L90" title="All 2 branches missed.">            } else if (StringUtils.hasText(jwt)) {</span>
+<span class="nc" id="L91">                log.debug(&quot;Invalid JWT token for request: {}&quot;, request.getRequestURI());</span>
+            }
+            
+<span class="nc" id="L94">        } catch (Exception ex) {</span>
+<span class="nc" id="L95">            log.error(&quot;Could not set user authentication in security context for request: {} - {}&quot;, </span>
+<span class="nc" id="L96">                     request.getRequestURI(), ex.getMessage());</span>
+            
+            // Clear the security context on authentication failure
+<span class="nc" id="L99">            SecurityContextHolder.clearContext();</span>
+        }
+
+        // Continue with the filter chain
+<span class="nc" id="L103">        filterChain.doFilter(request, response);</span>
+<span class="nc" id="L104">    }</span>
+
+    /**
+     * Extracts the JWT token from the Authorization header.
+     * 
+     * This method looks for the &quot;Authorization&quot; header and extracts the JWT token
+     * from it. It expects the header to be in the format &quot;Bearer &lt;token&gt;&quot;.
+     * 
+     * @param request The HTTP request
+     * @return The JWT token string, or null if not found or invalid format
+     */
+    private String getJwtFromRequest(HttpServletRequest request) {
+<span class="nc" id="L116">        String bearerToken = request.getHeader(&quot;Authorization&quot;);</span>
+        
+<span class="nc bnc" id="L118" title="All 4 branches missed.">        if (StringUtils.hasText(bearerToken) &amp;&amp; bearerToken.startsWith(&quot;Bearer &quot;)) {</span>
+<span class="nc" id="L119">            String token = bearerToken.substring(7); // Remove &quot;Bearer &quot; prefix</span>
+<span class="nc" id="L120">            log.debug(&quot;Extracted JWT token from Authorization header&quot;);</span>
+<span class="nc" id="L121">            return token;</span>
+        }
+        
+        // Also check for token in query parameter (for WebSocket connections)
+<span class="nc" id="L125">        String queryToken = request.getParameter(&quot;token&quot;);</span>
+<span class="nc bnc" id="L126" title="All 2 branches missed.">        if (StringUtils.hasText(queryToken)) {</span>
+<span class="nc" id="L127">            log.debug(&quot;Extracted JWT token from query parameter&quot;);</span>
+<span class="nc" id="L128">            return queryToken;</span>
+        }
+        
+<span class="nc" id="L131">        return null;</span>
+    }
+
+    /**
+     * Determines whether this filter should be applied to the current request.
+     * 
+     * This method can be overridden to skip JWT processing for certain paths
+     * like public endpoints or health checks.
+     * 
+     * @param request The HTTP request
+     * @return false to skip this filter, true to apply it
+     */
+    @Override
+    protected boolean shouldNotFilter(HttpServletRequest request) {
+<span class="nc" id="L145">        String path = request.getRequestURI();</span>
+        
+        // Skip JWT processing for public endpoints
+<span class="nc bnc" id="L148" title="All 2 branches missed.">        return path.startsWith(&quot;/auth/&quot;) ||</span>
+<span class="nc bnc" id="L149" title="All 2 branches missed.">               path.startsWith(&quot;/public/&quot;) ||</span>
+<span class="nc bnc" id="L150" title="All 2 branches missed.">               path.startsWith(&quot;/actuator/health&quot;) ||</span>
+<span class="nc bnc" id="L151" title="All 2 branches missed.">               path.startsWith(&quot;/v3/api-docs&quot;) ||</span>
+<span class="nc bnc" id="L152" title="All 2 branches missed.">               path.startsWith(&quot;/swagger-ui&quot;) ||</span>
+<span class="nc bnc" id="L153" title="All 2 branches missed.">               path.equals(&quot;/swagger-ui.html&quot;) ||</span>
+<span class="nc bnc" id="L154" title="All 2 branches missed.">               path.equals(&quot;/favicon.ico&quot;);</span>
+    }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.11.202310140853</span></div></body></html>

@@ -1,0 +1,209 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>AccessLevel.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">DevCircle Backend</a> &gt; <a href="index.source.html" class="el_package">com.devcircle.entity</a> &gt; <span class="el_source">AccessLevel.java</span></div><h1>AccessLevel.java</h1><pre class="source lang-java linenums">package com.devcircle.entity;
+
+/**
+ * Enumeration representing access levels for project collaborators.
+ * 
+ * This enum defines the different levels of access that users can have
+ * when collaborating on projects, controlling what actions they can perform.
+ * 
+ * @author DevCircle Team
+ * @version 1.0.0
+ * @since 2025-10-08
+ */
+<span class="nc" id="L13">public enum AccessLevel {</span>
+    
+<span class="nc" id="L15">    /**</span>
+     * Read-only access to project resources.
+     * 
+     * Permissions:
+     * - View project files and content
+     * - Browse project structure
+     * - View project metadata
+     * - Access file history and versions
+     * - Cannot modify any content
+     */
+<span class="nc" id="L25">    READ_ONLY(&quot;Read Only&quot;, &quot;View project content without modification rights&quot;, false, false),</span>
+    
+<span class="nc" id="L27">    /**</span>
+     * Read and write access to project content.
+     * 
+     * Permissions:
+     * - All READ_ONLY permissions
+     * - Edit and modify project files
+     * - Create new files and folders
+     * - Delete files (own creations)
+     * - Participate in real-time collaboration
+     * - Cannot modify project settings
+     */
+<span class="nc" id="L38">    READ_WRITE(&quot;Read Write&quot;, &quot;Full content modification with collaboration capabilities&quot;, true, false),</span>
+    
+<span class="nc" id="L40">    /**</span>
+     * Administrative access to the project.
+     * 
+     * Permissions:
+     * - All READ_WRITE permissions
+     * - Modify project settings and metadata
+     * - Manage project collaborators
+     * - Configure access levels for others
+     * - Delete any project files
+     * - Cannot delete the project itself (only owner can)
+     */
+<span class="nc" id="L51">    ADMIN(&quot;Administrator&quot;, &quot;Project management with collaborator administration&quot;, true, true);</span>
+
+    private final String displayName;
+    private final String description;
+    private final boolean canWrite;
+    private final boolean canAdminister;
+
+    /**
+     * Constructor for AccessLevel enum.
+     * 
+     * @param displayName The human-readable name for the access level
+     * @param description The description of the access level's capabilities
+     * @param canWrite Whether this access level allows content modification
+     * @param canAdminister Whether this access level allows project administration
+     */
+<span class="nc" id="L66">    AccessLevel(String displayName, String description, boolean canWrite, boolean canAdminister) {</span>
+<span class="nc" id="L67">        this.displayName = displayName;</span>
+<span class="nc" id="L68">        this.description = description;</span>
+<span class="nc" id="L69">        this.canWrite = canWrite;</span>
+<span class="nc" id="L70">        this.canAdminister = canAdminister;</span>
+<span class="nc" id="L71">    }</span>
+
+    /**
+     * Gets the display name of the access level.
+     * 
+     * @return The human-readable access level name
+     */
+    public String getDisplayName() {
+<span class="nc" id="L79">        return displayName;</span>
+    }
+
+    /**
+     * Gets the description of the access level.
+     * 
+     * @return The access level description
+     */
+    public String getDescription() {
+<span class="nc" id="L88">        return description;</span>
+    }
+
+    /**
+     * Checks if this access level allows content modification.
+     * 
+     * @return true if content can be modified
+     */
+    public boolean canWrite() {
+<span class="nc" id="L97">        return canWrite;</span>
+    }
+
+    /**
+     * Checks if this access level allows project administration.
+     * 
+     * @return true if project can be administered
+     */
+    public boolean canAdminister() {
+<span class="nc" id="L106">        return canAdminister;</span>
+    }
+
+    /**
+     * Checks if this access level allows reading content.
+     * All access levels allow reading.
+     * 
+     * @return true (all levels can read)
+     */
+    public boolean canRead() {
+<span class="nc" id="L116">        return true;</span>
+    }
+
+    /**
+     * Checks if this access level has higher or equal privileges than the specified level.
+     * 
+     * @param other The access level to compare against
+     * @return true if this level has higher or equal privileges
+     */
+    public boolean hasPrivilegesOf(AccessLevel other) {
+<span class="nc bnc" id="L126" title="All 2 branches missed.">        return this.ordinal() &gt;= other.ordinal();</span>
+    }
+
+    /**
+     * Checks if this access level can manage collaborators.
+     * 
+     * @return true if the level can manage collaborators
+     */
+    public boolean canManageCollaborators() {
+<span class="nc" id="L135">        return canAdminister;</span>
+    }
+
+    /**
+     * Checks if this access level can modify project settings.
+     * 
+     * @return true if the level can modify settings
+     */
+    public boolean canModifySettings() {
+<span class="nc" id="L144">        return canAdminister;</span>
+    }
+
+    /**
+     * Checks if this access level can participate in real-time collaboration.
+     * 
+     * @return true if the level allows real-time collaboration
+     */
+    public boolean canCollaborate() {
+<span class="nc" id="L153">        return canWrite;</span>
+    }
+
+    /**
+     * Gets the default access level for new collaborators.
+     * 
+     * @return The default access level
+     */
+    public static AccessLevel getDefault() {
+<span class="nc" id="L162">        return READ_ONLY;</span>
+    }
+
+    /**
+     * Gets the access level for project creators.
+     * Note: Project owners have implicit admin access regardless of this setting.
+     * 
+     * @return The access level for creators
+     */
+    public static AccessLevel getCreatorLevel() {
+<span class="nc" id="L172">        return ADMIN;</span>
+    }
+
+    /**
+     * Gets the minimum access level required for a specific action.
+     * 
+     * @param action The action to check
+     * @return The minimum required access level
+     */
+    public static AccessLevel getRequiredLevelFor(ProjectAction action) {
+<span class="nc bnc" id="L182" title="All 4 branches missed.">        switch (action) {</span>
+            case READ:
+<span class="nc" id="L184">                return READ_ONLY;</span>
+            case write:
+            case collaborate:
+<span class="nc" id="L187">                return READ_WRITE;</span>
+            case administer:
+            case manage_collaborators:
+            case modify_settings:
+<span class="nc" id="L191">                return ADMIN;</span>
+            default:
+<span class="nc" id="L193">                return ADMIN; // Default to highest level for unknown actions</span>
+        }
+    }
+
+    /**
+     * Enumeration of possible project actions.
+     */
+<span class="nc" id="L200">    public enum ProjectAction {</span>
+<span class="nc" id="L201">        READ,</span>
+<span class="nc" id="L202">        write,</span>
+<span class="nc" id="L203">        collaborate,</span>
+<span class="nc" id="L204">        administer,</span>
+<span class="nc" id="L205">        manage_collaborators,</span>
+<span class="nc" id="L206">        modify_settings</span>
+    }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.11.202310140853</span></div></body></html>

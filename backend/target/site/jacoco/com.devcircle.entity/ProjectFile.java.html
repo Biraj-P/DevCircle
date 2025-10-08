@@ -1,0 +1,352 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>ProjectFile.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">DevCircle Backend</a> &gt; <a href="index.source.html" class="el_package">com.devcircle.entity</a> &gt; <span class="el_source">ProjectFile.java</span></div><h1>ProjectFile.java</h1><pre class="source lang-java linenums">package com.devcircle.entity;
+
+import jakarta.persistence.*;
+import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.Size;
+import lombok.AllArgsConstructor;
+import lombok.Builder;
+import lombok.Data;
+import lombok.NoArgsConstructor;
+import org.hibernate.annotations.CreationTimestamp;
+import org.hibernate.annotations.UpdateTimestamp;
+
+import java.time.LocalDateTime;
+import java.util.HashSet;
+import java.util.Set;
+
+/**
+ * ProjectFile entity representing a file within a project.
+ * 
+ * This entity manages individual files in projects with features including:
+ * - File content and metadata storage
+ * - Version tracking and history
+ * - MIME type detection and handling
+ * - File size tracking
+ * - Modification history
+ * 
+ * The entity supports both binary and text files with appropriate
+ * encoding and storage mechanisms.
+ * 
+ * @author DevCircle Team
+ * @version 1.0.0
+ * @since 2025-10-08
+ */
+@Entity
+@Table(name = &quot;project_files&quot;, 
+       uniqueConstraints = @UniqueConstraint(columnNames = {&quot;project_id&quot;, &quot;file_path&quot;}),
+       indexes = {
+           @Index(name = &quot;idx_file_project&quot;, columnList = &quot;project_id&quot;),
+           @Index(name = &quot;idx_file_path&quot;, columnList = &quot;file_path&quot;),
+           @Index(name = &quot;idx_file_name&quot;, columnList = &quot;file_name&quot;),
+           @Index(name = &quot;idx_file_modified&quot;, columnList = &quot;lastModifiedAt&quot;)
+       })
+@Data
+@NoArgsConstructor
+@AllArgsConstructor
+@Builder
+public class ProjectFile {
+
+    @Id
+    @GeneratedValue(strategy = GenerationType.IDENTITY)
+    private Long id;
+
+    @Column(name = &quot;file_name&quot;, nullable = false, length = 255)
+    @NotBlank(message = &quot;File name is required&quot;)
+    @Size(max = 255, message = &quot;File name cannot exceed 255 characters&quot;)
+    private String fileName;
+
+    @Column(name = &quot;file_path&quot;, nullable = false, length = 1000)
+    @NotBlank(message = &quot;File path is required&quot;)
+    @Size(max = 1000, message = &quot;File path cannot exceed 1000 characters&quot;)
+    private String filePath;
+
+    @Lob
+    @Column(nullable = false, columnDefinition = &quot;TEXT&quot;)
+    private String content;
+
+    @Column(length = 100)
+    private String mimeType;
+
+    @Column(nullable = false)
+    @Builder.Default
+    private Long fileSize = 0L;
+
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = &quot;project_id&quot;, nullable = false)
+    private Project project;
+
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = &quot;created_by&quot;, nullable = false)
+    private User createdBy;
+
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = &quot;last_modified_by&quot;, nullable = false)
+    private User lastModifiedBy;
+
+    @CreationTimestamp
+    @Column(nullable = false, updatable = false)
+    private LocalDateTime createdAt;
+
+    @UpdateTimestamp
+    @Column(nullable = false)
+    private LocalDateTime lastModifiedAt;
+
+    @Column(nullable = false)
+    @Builder.Default
+    private Boolean isActive = true;
+
+    // Relationships
+    @OneToMany(mappedBy = &quot;file&quot;, cascade = CascadeType.ALL, fetch = FetchType.LAZY)
+    @Builder.Default
+    private Set&lt;FileVersion&gt; versions = new HashSet&lt;&gt;();
+
+    /**
+     * Updates the file content and creates a new version.
+     * 
+     * @param newContent The new file content
+     * @param modifier The user making the modification
+     * @param commitMessage Optional commit message for the version
+     */
+    public void updateContent(String newContent, User modifier, String commitMessage) {
+        // Create a version of the current content before updating
+<span class="nc bnc" id="L112" title="All 4 branches missed.">        if (this.content != null &amp;&amp; !this.content.equals(newContent)) {</span>
+<span class="nc" id="L113">            createVersion(commitMessage);</span>
+        }
+
+<span class="nc" id="L116">        this.content = newContent;</span>
+<span class="nc" id="L117">        this.fileSize = (long) newContent.length();</span>
+<span class="nc" id="L118">        this.lastModifiedBy = modifier;</span>
+        
+        // Update MIME type if it changed
+<span class="nc" id="L121">        updateMimeType();</span>
+<span class="nc" id="L122">    }</span>
+
+    /**
+     * Creates a version snapshot of the current file state.
+     * 
+     * @param commitMessage The commit message for this version
+     * @return The created FileVersion entity
+     */
+    public FileVersion createVersion(String commitMessage) {
+<span class="nc" id="L131">        FileVersion version = FileVersion.builder()</span>
+<span class="nc" id="L132">                .file(this)</span>
+<span class="nc" id="L133">                .content(this.content)</span>
+<span class="nc" id="L134">                .versionHash(generateContentHash(this.content))</span>
+<span class="nc" id="L135">                .author(this.lastModifiedBy)</span>
+<span class="nc bnc" id="L136" title="All 2 branches missed.">                .commitMessage(commitMessage != null ? commitMessage : &quot;Auto-save&quot;)</span>
+<span class="nc" id="L137">                .fileSize(this.fileSize)</span>
+<span class="nc" id="L138">                .build();</span>
+
+<span class="nc" id="L140">        this.versions.add(version);</span>
+<span class="nc" id="L141">        return version;</span>
+    }
+
+    /**
+     * Gets the file version history ordered by creation date.
+     * 
+     * @return List of file versions, newest first
+     */
+    public java.util.List&lt;FileVersion&gt; getHistory() {
+<span class="nc" id="L150">        return this.versions.stream()</span>
+<span class="nc" id="L151">                .sorted((v1, v2) -&gt; v2.getCreatedAt().compareTo(v1.getCreatedAt()))</span>
+<span class="nc" id="L152">                .collect(java.util.stream.Collectors.toList());</span>
+    }
+
+    /**
+     * Restores the file to a specific version.
+     * 
+     * @param version The version to restore to
+     * @param modifier The user performing the restoration
+     */
+    public void restoreToVersion(FileVersion version, User modifier) {
+<span class="nc bnc" id="L162" title="All 2 branches missed.">        if (!this.versions.contains(version)) {</span>
+<span class="nc" id="L163">            throw new IllegalArgumentException(&quot;Version does not belong to this file&quot;);</span>
+        }
+
+        // Create a version of current state before restoration
+<span class="nc" id="L167">        createVersion(&quot;Before restoration to version &quot; + version.getId());</span>
+
+<span class="nc" id="L169">        this.content = version.getContent();</span>
+<span class="nc" id="L170">        this.fileSize = version.getFileSize();</span>
+<span class="nc" id="L171">        this.lastModifiedBy = modifier;</span>
+<span class="nc" id="L172">        updateMimeType();</span>
+<span class="nc" id="L173">    }</span>
+
+    /**
+     * Gets the file extension from the file name.
+     * 
+     * @return The file extension including the dot, or empty string if no extension
+     */
+    public String getFileExtension() {
+<span class="nc" id="L181">        int lastDotIndex = fileName.lastIndexOf('.');</span>
+<span class="nc bnc" id="L182" title="All 2 branches missed.">        return lastDotIndex &gt; 0 ? fileName.substring(lastDotIndex) : &quot;&quot;;</span>
+    }
+
+    /**
+     * Updates the MIME type based on the file extension.
+     */
+    private void updateMimeType() {
+<span class="nc" id="L189">        String extension = getFileExtension();</span>
+<span class="nc bnc" id="L190" title="All 2 branches missed.">        if (!extension.isEmpty()) {</span>
+<span class="nc" id="L191">            ProgrammingLanguage language = ProgrammingLanguage.getByExtension(extension);</span>
+<span class="nc" id="L192">            this.mimeType = language.getMimeType();</span>
+<span class="nc" id="L193">        } else {</span>
+<span class="nc" id="L194">            this.mimeType = &quot;text/plain&quot;;</span>
+        }
+<span class="nc" id="L196">    }</span>
+
+    /**
+     * Generates a hash for the file content to detect changes.
+     * 
+     * @param content The content to hash
+     * @return A hash string representing the content
+     */
+    private String generateContentHash(String content) {
+        try {
+<span class="nc" id="L206">            java.security.MessageDigest md = java.security.MessageDigest.getInstance(&quot;SHA-256&quot;);</span>
+<span class="nc" id="L207">            byte[] hash = md.digest(content.getBytes(&quot;UTF-8&quot;));</span>
+<span class="nc" id="L208">            StringBuilder hexString = new StringBuilder();</span>
+<span class="nc bnc" id="L209" title="All 2 branches missed.">            for (byte b : hash) {</span>
+<span class="nc" id="L210">                String hex = Integer.toHexString(0xff &amp; b);</span>
+<span class="nc bnc" id="L211" title="All 2 branches missed.">                if (hex.length() == 1) {</span>
+<span class="nc" id="L212">                    hexString.append('0');</span>
+                }
+<span class="nc" id="L214">                hexString.append(hex);</span>
+            }
+<span class="nc" id="L216">            return hexString.toString();</span>
+<span class="nc" id="L217">        } catch (Exception e) {</span>
+            // Fallback to simple hash code if SHA-256 fails
+<span class="nc" id="L219">            return String.valueOf(content.hashCode());</span>
+        }
+    }
+
+    /**
+     * Checks if the file is a text file based on MIME type.
+     * 
+     * @return true if the file is a text file
+     */
+    public boolean isTextFile() {
+<span class="nc bnc" id="L229" title="All 2 branches missed.">        return mimeType != null &amp;&amp; </span>
+<span class="nc bnc" id="L230" title="All 2 branches missed.">               (mimeType.startsWith(&quot;text/&quot;) || </span>
+<span class="nc bnc" id="L231" title="All 2 branches missed.">                mimeType.contains(&quot;json&quot;) || </span>
+<span class="nc bnc" id="L232" title="All 2 branches missed.">                mimeType.contains(&quot;xml&quot;) || </span>
+<span class="nc bnc" id="L233" title="All 2 branches missed.">                mimeType.contains(&quot;javascript&quot;) || </span>
+<span class="nc bnc" id="L234" title="All 2 branches missed.">                mimeType.contains(&quot;typescript&quot;));</span>
+    }
+
+    /**
+     * Checks if the file is an image based on MIME type.
+     * 
+     * @return true if the file is an image
+     */
+    public boolean isImageFile() {
+<span class="nc bnc" id="L243" title="All 4 branches missed.">        return mimeType != null &amp;&amp; mimeType.startsWith(&quot;image/&quot;);</span>
+    }
+
+    /**
+     * Gets the programming language of the file based on extension.
+     * 
+     * @return The detected programming language
+     */
+    public ProgrammingLanguage getProgrammingLanguage() {
+<span class="nc" id="L252">        return ProgrammingLanguage.getByExtension(getFileExtension());</span>
+    }
+
+    /**
+     * Gets the file size in a human-readable format.
+     * 
+     * @return Formatted file size string
+     */
+    public String getFormattedFileSize() {
+<span class="nc bnc" id="L261" title="All 2 branches missed.">        if (fileSize &lt; 1024) {</span>
+<span class="nc" id="L262">            return fileSize + &quot; B&quot;;</span>
+<span class="nc bnc" id="L263" title="All 2 branches missed.">        } else if (fileSize &lt; 1024 * 1024) {</span>
+<span class="nc" id="L264">            return String.format(&quot;%.1f KB&quot;, fileSize / 1024.0);</span>
+        } else {
+<span class="nc" id="L266">            return String.format(&quot;%.1f MB&quot;, fileSize / (1024.0 * 1024.0));</span>
+        }
+    }
+
+    /**
+     * Moves the file to a new path within the project.
+     * 
+     * @param newPath The new file path
+     * @param newName The new file name (optional, can be derived from path)
+     */
+    public void moveTo(String newPath, String newName) {
+<span class="nc" id="L277">        this.filePath = newPath;</span>
+<span class="nc bnc" id="L278" title="All 4 branches missed.">        if (newName != null &amp;&amp; !newName.trim().isEmpty()) {</span>
+<span class="nc" id="L279">            this.fileName = newName;</span>
+<span class="nc" id="L280">            updateMimeType();</span>
+        }
+<span class="nc" id="L282">    }</span>
+
+    /**
+     * Renames the file.
+     * 
+     * @param newName The new file name
+     */
+    public void rename(String newName) {
+<span class="nc" id="L290">        this.fileName = newName;</span>
+<span class="nc" id="L291">        updateMimeType();</span>
+<span class="nc" id="L292">    }</span>
+
+    /**
+     * Marks the file as deleted (soft delete).
+     */
+    public void delete() {
+<span class="nc" id="L298">        this.isActive = false;</span>
+<span class="nc" id="L299">    }</span>
+
+    /**
+     * Restores a deleted file.
+     */
+    public void restore() {
+<span class="nc" id="L305">        this.isActive = true;</span>
+<span class="nc" id="L306">    }</span>
+
+    /**
+     * Gets the parent directory path.
+     * 
+     * @return The parent directory path, or &quot;/&quot; for root files
+     */
+    public String getParentDirectory() {
+<span class="nc" id="L314">        int lastSlashIndex = filePath.lastIndexOf('/');</span>
+<span class="nc bnc" id="L315" title="All 2 branches missed.">        return lastSlashIndex &gt; 0 ? filePath.substring(0, lastSlashIndex) : &quot;/&quot;;</span>
+    }
+
+    /**
+     * Checks if this file is in the root directory.
+     * 
+     * @return true if the file is in the root directory
+     */
+    public boolean isInRootDirectory() {
+<span class="nc bnc" id="L324" title="All 2 branches missed.">        return filePath.indexOf('/') == filePath.lastIndexOf('/');</span>
+    }
+
+    @Override
+    public boolean equals(Object o) {
+<span class="nc bnc" id="L329" title="All 2 branches missed.">        if (this == o) return true;</span>
+<span class="nc bnc" id="L330" title="All 2 branches missed.">        if (!(o instanceof ProjectFile)) return false;</span>
+<span class="nc" id="L331">        ProjectFile that = (ProjectFile) o;</span>
+<span class="nc bnc" id="L332" title="All 4 branches missed.">        return id != null &amp;&amp; id.equals(that.id);</span>
+    }
+
+    @Override
+    public int hashCode() {
+<span class="nc" id="L337">        return getClass().hashCode();</span>
+    }
+
+    @Override
+    public String toString() {
+<span class="nc" id="L342">        return &quot;ProjectFile{&quot; +</span>
+<span class="nc" id="L343">                &quot;id=&quot; + id +</span>
+<span class="nc" id="L344">                &quot;, fileName='&quot; + fileName + '\'' +</span>
+<span class="nc" id="L345">                &quot;, filePath='&quot; + filePath + '\'' +</span>
+<span class="nc" id="L346">                &quot;, fileSize=&quot; + fileSize +</span>
+<span class="nc" id="L347">                &quot;, mimeType='&quot; + mimeType + '\'' +</span>
+<span class="nc" id="L348">                &quot;, isActive=&quot; + isActive +</span>
+                &quot;}&quot;;
+    }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.11.202310140853</span></div></body></html>

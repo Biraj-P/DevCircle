@@ -1,0 +1,416 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>Project.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">DevCircle Backend</a> &gt; <a href="index.source.html" class="el_package">com.devcircle.entity</a> &gt; <span class="el_source">Project.java</span></div><h1>Project.java</h1><pre class="source lang-java linenums">package com.devcircle.entity;
+
+import jakarta.persistence.*;
+import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.Size;
+import lombok.AllArgsConstructor;
+import lombok.Builder;
+import lombok.Data;
+import lombok.NoArgsConstructor;
+import org.hibernate.annotations.CreationTimestamp;
+import org.hibernate.annotations.UpdateTimestamp;
+
+import java.time.LocalDateTime;
+import java.util.HashSet;
+import java.util.Set;
+import java.util.stream.Collectors;
+
+/**
+ * Project entity representing a coding project in the DevCircle platform.
+ * 
+ * This entity manages coding projects with features including:
+ * - File management and organization
+ * - Collaboration and access control
+ * - Team integration
+ * - Version tracking
+ * - Real-time editing capabilities
+ * 
+ * The entity follows SOLID principles with clear separation of concerns
+ * and dependency inversion through service layer interactions.
+ * 
+ * @author DevCircle Team
+ * @version 1.0.0
+ * @since 2025-10-08
+ */
+@Entity
+@Table(name = &quot;projects&quot;, indexes = {
+    @Index(name = &quot;idx_project_name&quot;, columnList = &quot;name&quot;),
+    @Index(name = &quot;idx_project_owner&quot;, columnList = &quot;owner_id&quot;),
+    @Index(name = &quot;idx_project_team&quot;, columnList = &quot;team_id&quot;),
+    @Index(name = &quot;idx_project_visibility&quot;, columnList = &quot;visibility&quot;),
+    @Index(name = &quot;idx_project_language&quot;, columnList = &quot;language&quot;),
+    @Index(name = &quot;idx_project_created_at&quot;, columnList = &quot;createdAt&quot;)
+})
+@Data
+@NoArgsConstructor
+@AllArgsConstructor
+@Builder
+public class Project {
+
+    @Id
+    @GeneratedValue(strategy = GenerationType.IDENTITY)
+    private Long id;
+
+    @Column(nullable = false, length = 100)
+    @NotBlank(message = &quot;Project name is required&quot;)
+    @Size(min = 1, max = 100, message = &quot;Project name must be between 1 and 100 characters&quot;)
+    private String name;
+
+    @Column(length = 1000)
+    @Size(max = 1000, message = &quot;Description cannot exceed 1000 characters&quot;)
+    private String description;
+
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = &quot;owner_id&quot;, nullable = false)
+    private User owner;
+
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = &quot;team_id&quot;)
+    private Team team;
+
+    @Enumerated(EnumType.STRING)
+    @Column(nullable = false)
+    @Builder.Default
+    private ProjectVisibility visibility = ProjectVisibility.PRIVATE;
+
+    @Enumerated(EnumType.STRING)
+    @Column(nullable = false)
+    @Builder.Default
+    private ProgrammingLanguage language = ProgrammingLanguage.JAVASCRIPT;
+
+    @Column(nullable = false)
+    @Builder.Default
+    private Boolean isActive = true;
+
+    @CreationTimestamp
+    @Column(nullable = false, updatable = false)
+    private LocalDateTime createdAt;
+
+    @UpdateTimestamp
+    @Column(nullable = false)
+    private LocalDateTime lastModifiedAt;
+
+    // Relationships
+    @OneToMany(mappedBy = &quot;project&quot;, cascade = CascadeType.ALL, fetch = FetchType.LAZY)
+    @Builder.Default
+    private Set&lt;ProjectFile&gt; files = new HashSet&lt;&gt;();
+
+    @OneToMany(mappedBy = &quot;project&quot;, cascade = CascadeType.ALL, fetch = FetchType.LAZY)
+    @Builder.Default
+    private Set&lt;ProjectCollaborator&gt; collaborators = new HashSet&lt;&gt;();
+
+    /**
+     * Creates a new file in the project.
+     * 
+     * @param fileName The name of the file
+     * @param filePath The path of the file within the project
+     * @param content The initial content of the file
+     * @param creator The user creating the file
+     * @return The created ProjectFile entity
+     * @throws IllegalArgumentException if a file already exists at the path
+     */
+    public ProjectFile createFile(String fileName, String filePath, String content, User creator) {
+        // Check if file already exists
+<span class="nc bnc" id="L114" title="All 2 branches missed.">        if (getFileByPath(filePath).isPresent()) {</span>
+<span class="nc" id="L115">            throw new IllegalArgumentException(&quot;File already exists at path: &quot; + filePath);</span>
+        }
+
+<span class="nc" id="L118">        ProjectFile file = ProjectFile.builder()</span>
+<span class="nc" id="L119">                .fileName(fileName)</span>
+<span class="nc" id="L120">                .filePath(filePath)</span>
+<span class="nc" id="L121">                .content(content)</span>
+<span class="nc" id="L122">                .project(this)</span>
+<span class="nc" id="L123">                .createdBy(creator)</span>
+<span class="nc" id="L124">                .lastModifiedBy(creator)</span>
+<span class="nc" id="L125">                .mimeType(language.getMimeType())</span>
+<span class="nc" id="L126">                .fileSize((long) content.length())</span>
+<span class="nc" id="L127">                .build();</span>
+
+<span class="nc" id="L129">        this.files.add(file);</span>
+<span class="nc" id="L130">        return file;</span>
+    }
+
+    /**
+     * Deletes a file from the project.
+     * 
+     * @param filePath The path of the file to delete
+     * @return true if the file was deleted, false if it didn't exist
+     */
+    public boolean deleteFile(String filePath) {
+<span class="nc" id="L140">        return this.files.removeIf(file -&gt; file.getFilePath().equals(filePath));</span>
+    }
+
+    /**
+     * Gets a file by its path.
+     * 
+     * @param filePath The path of the file
+     * @return Optional containing the file if found
+     */
+    public java.util.Optional&lt;ProjectFile&gt; getFileByPath(String filePath) {
+<span class="nc" id="L150">        return this.files.stream()</span>
+<span class="nc" id="L151">                .filter(file -&gt; file.getFilePath().equals(filePath))</span>
+<span class="nc" id="L152">                .findFirst();</span>
+    }
+
+    /**
+     * Shares the project with a user at the specified access level.
+     * 
+     * @param user The user to share with
+     * @param accessLevel The access level to grant
+     * @return The created ProjectCollaborator entity
+     * @throws IllegalArgumentException if the user is already a collaborator
+     */
+    public ProjectCollaborator shareWithUser(User user, AccessLevel accessLevel) {
+        // Check if user is already a collaborator
+<span class="nc bnc" id="L165" title="All 2 branches missed.">        if (isCollaborator(user)) {</span>
+<span class="nc" id="L166">            throw new IllegalArgumentException(&quot;User is already a collaborator on this project&quot;);</span>
+        }
+
+        // Owner doesn't need to be added as collaborator
+<span class="nc bnc" id="L170" title="All 2 branches missed.">        if (user.equals(this.owner)) {</span>
+<span class="nc" id="L171">            throw new IllegalArgumentException(&quot;Project owner doesn't need to be added as collaborator&quot;);</span>
+        }
+
+<span class="nc" id="L174">        ProjectCollaborator collaborator = ProjectCollaborator.builder()</span>
+<span class="nc" id="L175">                .project(this)</span>
+<span class="nc" id="L176">                .user(user)</span>
+<span class="nc" id="L177">                .accessLevel(accessLevel)</span>
+<span class="nc" id="L178">                .isActive(true)</span>
+<span class="nc" id="L179">                .build();</span>
+
+<span class="nc" id="L181">        this.collaborators.add(collaborator);</span>
+<span class="nc" id="L182">        return collaborator;</span>
+    }
+
+    /**
+     * Removes a collaborator from the project.
+     * 
+     * @param user The user to remove
+     * @return true if the collaborator was removed
+     */
+    public boolean removeCollaborator(User user) {
+<span class="nc" id="L192">        return this.collaborators.removeIf(collaborator -&gt; </span>
+<span class="nc bnc" id="L193" title="All 4 branches missed.">            collaborator.getUser().equals(user) &amp;&amp; collaborator.deactivate());</span>
+    }
+
+    /**
+     * Updates a collaborator's access level.
+     * 
+     * @param user The user whose access to update
+     * @param newAccessLevel The new access level
+     * @return true if the access level was updated
+     */
+    public boolean updateCollaboratorAccess(User user, AccessLevel newAccessLevel) {
+<span class="nc" id="L204">        return this.collaborators.stream()</span>
+<span class="nc bnc" id="L205" title="All 4 branches missed.">                .filter(collaborator -&gt; collaborator.getUser().equals(user) &amp;&amp; collaborator.isActive())</span>
+<span class="nc" id="L206">                .findFirst()</span>
+<span class="nc" id="L207">                .map(collaborator -&gt; {</span>
+<span class="nc" id="L208">                    collaborator.updateAccessLevel(newAccessLevel);</span>
+<span class="nc" id="L209">                    return true;</span>
+                })
+<span class="nc" id="L211">                .orElse(false);</span>
+    }
+
+    /**
+     * Checks if a user is a collaborator on this project.
+     * 
+     * @param user The user to check
+     * @return true if the user is an active collaborator
+     */
+    public boolean isCollaborator(User user) {
+<span class="nc" id="L221">        return getActiveCollaborators().stream()</span>
+<span class="nc" id="L222">                .anyMatch(collaborator -&gt; collaborator.getUser().equals(user));</span>
+    }
+
+    /**
+     * Checks if a user is the owner of this project.
+     * 
+     * @param user The user to check
+     * @return true if the user is the project owner
+     */
+    public boolean isOwner(User user) {
+<span class="nc" id="L232">        return this.owner.equals(user);</span>
+    }
+
+    /**
+     * Checks if a user has access to this project.
+     * 
+     * @param user The user to check
+     * @return true if the user has access (owner, collaborator, or public project)
+     */
+    public boolean hasAccess(User user) {
+<span class="nc bnc" id="L242" title="All 4 branches missed.">        if (isOwner(user) || isCollaborator(user)) {</span>
+<span class="nc" id="L243">            return true;</span>
+        }
+
+        // Check team access for team-only projects
+<span class="nc bnc" id="L247" title="All 4 branches missed.">        if (visibility == ProjectVisibility.TEAM_ONLY &amp;&amp; team != null) {</span>
+<span class="nc bnc" id="L248" title="All 4 branches missed.">            return team.isMember(user) || team.isOwner(user);</span>
+        }
+
+        // Public projects are accessible to all
+<span class="nc bnc" id="L252" title="All 2 branches missed.">        return visibility == ProjectVisibility.PUBLIC;</span>
+    }
+
+    /**
+     * Gets the access level for a specific user.
+     * 
+     * @param user The user to check
+     * @return The user's access level, or null if no access
+     */
+    public AccessLevel getUserAccessLevel(User user) {
+<span class="nc bnc" id="L262" title="All 2 branches missed.">        if (isOwner(user)) {</span>
+<span class="nc" id="L263">            return AccessLevel.ADMIN; // Owner has admin access</span>
+        }
+
+<span class="nc" id="L266">        return getActiveCollaborators().stream()</span>
+<span class="nc" id="L267">                .filter(collaborator -&gt; collaborator.getUser().equals(user))</span>
+<span class="nc" id="L268">                .findFirst()</span>
+<span class="nc" id="L269">                .map(ProjectCollaborator::getAccessLevel)</span>
+<span class="nc bnc" id="L270" title="All 2 branches missed.">                .orElse(visibility == ProjectVisibility.PUBLIC ? AccessLevel.READ_ONLY : null);</span>
+    }
+
+    /**
+     * Checks if a user has the required access level for this project.
+     * 
+     * @param user The user to check
+     * @param requiredLevel The required access level
+     * @return true if the user has the required access level or higher
+     */
+    public boolean hasAccessLevel(User user, AccessLevel requiredLevel) {
+<span class="nc" id="L281">        AccessLevel userLevel = getUserAccessLevel(user);</span>
+<span class="nc bnc" id="L282" title="All 4 branches missed.">        return userLevel != null &amp;&amp; userLevel.hasPrivilegesOf(requiredLevel);</span>
+    }
+
+    /**
+     * Gets all active collaborators.
+     * 
+     * @return Set of active project collaborators
+     */
+    public Set&lt;ProjectCollaborator&gt; getActiveCollaborators() {
+<span class="nc" id="L291">        return this.collaborators.stream()</span>
+<span class="nc" id="L292">                .filter(ProjectCollaborator::isActive)</span>
+<span class="nc" id="L293">                .collect(Collectors.toSet());</span>
+    }
+
+    /**
+     * Gets the total number of collaborators including the owner.
+     * 
+     * @return The count of collaborators
+     */
+    public int getCollaboratorCount() {
+<span class="nc" id="L302">        return getActiveCollaborators().size() + 1; // +1 for the owner</span>
+    }
+
+    /**
+     * Gets the total number of files in the project.
+     * 
+     * @return The count of files
+     */
+    public int getFileCount() {
+<span class="nc" id="L311">        return this.files.size();</span>
+    }
+
+    /**
+     * Deactivates the project.
+     * This is a soft delete operation.
+     */
+    public void deactivate() {
+<span class="nc" id="L319">        this.isActive = false;</span>
+        // Deactivate all collaborators
+<span class="nc" id="L321">        this.collaborators.forEach(ProjectCollaborator::deactivate);</span>
+<span class="nc" id="L322">    }</span>
+
+    /**
+     * Activates the project.
+     */
+    public void activate() {
+<span class="nc" id="L328">        this.isActive = true;</span>
+<span class="nc" id="L329">    }</span>
+
+    /**
+     * Updates the project information.
+     * 
+     * @param name The new project name
+     * @param description The new project description
+     * @param visibility The new visibility setting
+     * @param language The new primary language
+     */
+    public void updateInfo(String name, String description, ProjectVisibility visibility, 
+                          ProgrammingLanguage language) {
+<span class="nc" id="L341">        this.name = name;</span>
+<span class="nc" id="L342">        this.description = description;</span>
+<span class="nc" id="L343">        this.visibility = visibility;</span>
+<span class="nc" id="L344">        this.language = language;</span>
+<span class="nc" id="L345">    }</span>
+
+    /**
+     * Transfers ownership of the project to another user.
+     * 
+     * @param newOwner The new owner
+     * @throws IllegalArgumentException if the new owner is not a collaborator
+     */
+    public void transferOwnership(User newOwner) {
+<span class="nc bnc" id="L354" title="All 2 branches missed.">        if (!isCollaborator(newOwner)) {</span>
+<span class="nc" id="L355">            throw new IllegalArgumentException(&quot;New owner must be an existing collaborator&quot;);</span>
+        }
+
+        // Remove the new owner from collaborators
+<span class="nc" id="L359">        removeCollaborator(newOwner);</span>
+        
+        // Add the current owner as an admin collaborator
+<span class="nc" id="L362">        shareWithUser(this.owner, AccessLevel.ADMIN);</span>
+
+<span class="nc" id="L364">        this.owner = newOwner;</span>
+<span class="nc" id="L365">    }</span>
+
+    /**
+     * Gets the project's file structure as a tree representation.
+     * This method would typically be implemented in a service layer
+     * to build a hierarchical structure of files and folders.
+     * 
+     * @return A file tree node representing the project structure
+     */
+    public FileTreeNode getFileStructure() {
+        // This would be implemented in the service layer
+        // to build a proper tree structure from flat file paths
+<span class="nc" id="L377">        throw new UnsupportedOperationException(&quot;File structure building should be done in service layer&quot;);</span>
+    }
+
+    /**
+     * Simple representation of a file tree node.
+     * This would be expanded in a proper implementation.
+     */
+<span class="nc" id="L384">    public static class FileTreeNode {</span>
+        private String name;
+        private String type; // &quot;file&quot; or &quot;directory&quot;
+        private Set&lt;FileTreeNode&gt; children;
+        
+        // Constructor, getters, setters would be implemented
+    }
+
+    @Override
+    public boolean equals(Object o) {
+<span class="nc bnc" id="L394" title="All 2 branches missed.">        if (this == o) return true;</span>
+<span class="nc bnc" id="L395" title="All 2 branches missed.">        if (!(o instanceof Project)) return false;</span>
+<span class="nc" id="L396">        Project project = (Project) o;</span>
+<span class="nc bnc" id="L397" title="All 4 branches missed.">        return id != null &amp;&amp; id.equals(project.id);</span>
+    }
+
+    @Override
+    public int hashCode() {
+<span class="nc" id="L402">        return getClass().hashCode();</span>
+    }
+
+    @Override
+    public String toString() {
+<span class="nc" id="L407">        return &quot;Project{&quot; +</span>
+<span class="nc" id="L408">                &quot;id=&quot; + id +</span>
+<span class="nc" id="L409">                &quot;, name='&quot; + name + '\'' +</span>
+<span class="nc" id="L410">                &quot;, visibility=&quot; + visibility +</span>
+<span class="nc" id="L411">                &quot;, language=&quot; + language +</span>
+<span class="nc" id="L412">                &quot;, isActive=&quot; + isActive +</span>
+                &quot;}&quot;;
+    }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.11.202310140853</span></div></body></html>

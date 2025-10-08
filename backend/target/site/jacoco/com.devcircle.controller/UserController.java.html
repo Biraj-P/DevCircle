@@ -1,0 +1,334 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>UserController.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">DevCircle Backend</a> &gt; <a href="index.source.html" class="el_package">com.devcircle.controller</a> &gt; <span class="el_source">UserController.java</span></div><h1>UserController.java</h1><pre class="source lang-java linenums">package com.devcircle.controller;
+
+import com.devcircle.dto.request.UpdateUserProfileRequest;
+import com.devcircle.dto.request.ChangePasswordRequest;
+import com.devcircle.dto.response.UserResponse;
+import com.devcircle.entity.User;
+import com.devcircle.security.UserPrincipal;
+import com.devcircle.service.UserService;
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.Parameter;
+import io.swagger.v3.oas.annotations.responses.ApiResponse;
+import io.swagger.v3.oas.annotations.responses.ApiResponses;
+import io.swagger.v3.oas.annotations.security.SecurityRequirement;
+import io.swagger.v3.oas.annotations.tags.Tag;
+import jakarta.validation.Valid;
+import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Sort;
+import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.prepost.PreAuthorize;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
+import org.springframework.web.bind.annotation.*;
+
+import java.util.Optional;
+
+/**
+ * REST Controller for user management operations.
+ * 
+ * This controller handles user-related operations including:
+ * - User profile management
+ * - User search and discovery
+ * - Password management
+ * - User statistics and activity tracking
+ * 
+ * The controller requires proper authentication for most operations
+ * and implements role-based access control where appropriate.
+ * 
+ * @author DevCircle Team
+ * @version 1.0.0
+ * @since 2025-10-08
+ */
+@RestController
+@RequestMapping(&quot;/users&quot;)
+@RequiredArgsConstructor
+<span class="nc" id="L48">@Slf4j</span>
+@Tag(name = &quot;User Management&quot;, description = &quot;User profile and management endpoints&quot;)
+@SecurityRequirement(name = &quot;Bearer Authentication&quot;)
+public class UserController {
+
+    private final UserService userService;
+
+    /**
+     * Gets the current authenticated user's profile.
+     * 
+     * @param userPrincipal The authenticated user
+     * @return ResponseEntity containing the user's profile information
+     */
+    @GetMapping(&quot;/me&quot;)
+    @Operation(
+        summary = &quot;Get current user profile&quot;,
+        description = &quot;Retrieves the profile information for the currently authenticated user&quot;
+    )
+    @ApiResponses({
+        @ApiResponse(responseCode = &quot;200&quot;, description = &quot;Profile retrieved successfully&quot;),
+        @ApiResponse(responseCode = &quot;401&quot;, description = &quot;User not authenticated&quot;)
+    })
+    public ResponseEntity&lt;UserResponse&gt; getCurrentUser(
+            @AuthenticationPrincipal UserPrincipal userPrincipal) {
+        
+<span class="nc" id="L73">        log.debug(&quot;Getting profile for user: {}&quot;, userPrincipal.getUsername());</span>
+
+<span class="nc" id="L75">        Optional&lt;User&gt; userOptional = userService.findById(userPrincipal.getId());</span>
+<span class="nc bnc" id="L76" title="All 2 branches missed.">        if (userOptional.isEmpty()) {</span>
+<span class="nc" id="L77">            log.warn(&quot;User not found: {}&quot;, userPrincipal.getId());</span>
+<span class="nc" id="L78">            return ResponseEntity.notFound().build();</span>
+        }
+
+<span class="nc" id="L81">        UserResponse userResponse = UserResponse.fromUser(userOptional.get());</span>
+<span class="nc" id="L82">        return ResponseEntity.ok(userResponse);</span>
+    }
+
+    /**
+     * Gets a user's profile by ID.
+     * 
+     * @param userId The ID of the user to retrieve
+     * @return ResponseEntity containing the user's profile information
+     */
+    @GetMapping(&quot;/{userId}&quot;)
+    @Operation(
+        summary = &quot;Get user profile by ID&quot;,
+        description = &quot;Retrieves the profile information for a specific user&quot;
+    )
+    @ApiResponses({
+        @ApiResponse(responseCode = &quot;200&quot;, description = &quot;User profile retrieved successfully&quot;),
+        @ApiResponse(responseCode = &quot;404&quot;, description = &quot;User not found&quot;),
+        @ApiResponse(responseCode = &quot;401&quot;, description = &quot;Authentication required&quot;)
+    })
+    public ResponseEntity&lt;UserResponse&gt; getUserById(
+            @PathVariable @Parameter(description = &quot;User ID&quot;) Long userId) {
+        
+<span class="nc" id="L104">        log.debug(&quot;Getting user profile for ID: {}&quot;, userId);</span>
+
+<span class="nc" id="L106">        Optional&lt;User&gt; userOptional = userService.findById(userId);</span>
+<span class="nc bnc" id="L107" title="All 4 branches missed.">        if (userOptional.isEmpty() || !userOptional.get().getIsActive()) {</span>
+<span class="nc" id="L108">            return ResponseEntity.notFound().build();</span>
+        }
+
+<span class="nc" id="L111">        UserResponse userResponse = UserResponse.fromUser(userOptional.get());</span>
+<span class="nc" id="L112">        return ResponseEntity.ok(userResponse);</span>
+    }
+
+    /**
+     * Updates the current user's profile.
+     * 
+     * @param userPrincipal The authenticated user
+     * @param updateRequest The profile update request
+     * @return ResponseEntity containing the updated user profile
+     */
+    @PutMapping(&quot;/me&quot;)
+    @Operation(
+        summary = &quot;Update current user profile&quot;,
+        description = &quot;Updates the profile information for the currently authenticated user&quot;
+    )
+    @ApiResponses({
+        @ApiResponse(responseCode = &quot;200&quot;, description = &quot;Profile updated successfully&quot;),
+        @ApiResponse(responseCode = &quot;400&quot;, description = &quot;Invalid request data&quot;),
+        @ApiResponse(responseCode = &quot;401&quot;, description = &quot;User not authenticated&quot;)
+    })
+    public ResponseEntity&lt;UserResponse&gt; updateCurrentUserProfile(
+            @AuthenticationPrincipal UserPrincipal userPrincipal,
+            @Valid @RequestBody @Parameter(description = &quot;Profile update data&quot;) UpdateUserProfileRequest updateRequest) {
+        
+<span class="nc" id="L136">        log.info(&quot;Updating profile for user: {}&quot;, userPrincipal.getUsername());</span>
+
+        try {
+<span class="nc" id="L139">            User updatedUser = userService.updateUserProfile(</span>
+<span class="nc" id="L140">                    userPrincipal.getId(),</span>
+<span class="nc" id="L141">                    updateRequest.getFirstName(),</span>
+<span class="nc" id="L142">                    updateRequest.getLastName(),</span>
+<span class="nc" id="L143">                    updateRequest.getEmail()</span>
+            );
+
+<span class="nc" id="L146">            UserResponse userResponse = UserResponse.fromUser(updatedUser);</span>
+<span class="nc" id="L147">            log.info(&quot;Successfully updated profile for user: {}&quot;, userPrincipal.getUsername());</span>
+<span class="nc" id="L148">            return ResponseEntity.ok(userResponse);</span>
+            
+<span class="nc" id="L150">        } catch (IllegalArgumentException e) {</span>
+<span class="nc" id="L151">            log.warn(&quot;Profile update failed for user {}: {}&quot;, userPrincipal.getUsername(), e.getMessage());</span>
+<span class="nc" id="L152">            return ResponseEntity.badRequest().build();</span>
+<span class="nc" id="L153">        } catch (Exception e) {</span>
+<span class="nc" id="L154">            log.error(&quot;Unexpected error updating profile for user {}: {}&quot;, </span>
+<span class="nc" id="L155">                     userPrincipal.getUsername(), e.getMessage());</span>
+<span class="nc" id="L156">            return ResponseEntity.internalServerError().build();</span>
+        }
+    }
+
+    /**
+     * Changes the current user's password.
+     * 
+     * @param userPrincipal The authenticated user
+     * @param changePasswordRequest The password change request
+     * @return ResponseEntity indicating the result
+     */
+    @PutMapping(&quot;/me/password&quot;)
+    @Operation(
+        summary = &quot;Change current user password&quot;,
+        description = &quot;Changes the password for the currently authenticated user&quot;
+    )
+    @ApiResponses({
+        @ApiResponse(responseCode = &quot;200&quot;, description = &quot;Password changed successfully&quot;),
+        @ApiResponse(responseCode = &quot;400&quot;, description = &quot;Invalid current password or new password&quot;),
+        @ApiResponse(responseCode = &quot;401&quot;, description = &quot;User not authenticated&quot;)
+    })
+    public ResponseEntity&lt;Void&gt; changePassword(
+            @AuthenticationPrincipal UserPrincipal userPrincipal,
+            @Valid @RequestBody @Parameter(description = &quot;Password change data&quot;) ChangePasswordRequest changePasswordRequest) {
+        
+<span class="nc" id="L181">        log.info(&quot;Password change request for user: {}&quot;, userPrincipal.getUsername());</span>
+
+        try {
+<span class="nc" id="L184">            boolean success = userService.changePassword(</span>
+<span class="nc" id="L185">                    userPrincipal.getId(),</span>
+<span class="nc" id="L186">                    changePasswordRequest.getCurrentPassword(),</span>
+<span class="nc" id="L187">                    changePasswordRequest.getNewPassword()</span>
+            );
+
+<span class="nc bnc" id="L190" title="All 2 branches missed.">            if (success) {</span>
+<span class="nc" id="L191">                log.info(&quot;Password changed successfully for user: {}&quot;, userPrincipal.getUsername());</span>
+<span class="nc" id="L192">                return ResponseEntity.ok().build();</span>
+            } else {
+<span class="nc" id="L194">                log.warn(&quot;Password change failed for user: {}&quot;, userPrincipal.getUsername());</span>
+<span class="nc" id="L195">                return ResponseEntity.badRequest().build();</span>
+            }
+            
+<span class="nc" id="L198">        } catch (Exception e) {</span>
+<span class="nc" id="L199">            log.error(&quot;Error changing password for user {}: {}&quot;, </span>
+<span class="nc" id="L200">                     userPrincipal.getUsername(), e.getMessage());</span>
+<span class="nc" id="L201">            return ResponseEntity.internalServerError().build();</span>
+        }
+    }
+
+    /**
+     * Searches for users based on query parameters.
+     * 
+     * @param query The search query (username, name, or email)
+     * @param page The page number (0-based)
+     * @param size The page size
+     * @param sort The sort criteria
+     * @return ResponseEntity containing the search results
+     */
+    @GetMapping(&quot;/search&quot;)
+    @Operation(
+        summary = &quot;Search users&quot;,
+        description = &quot;Searches for users based on username, name, or email&quot;
+    )
+    @ApiResponses({
+        @ApiResponse(responseCode = &quot;200&quot;, description = &quot;Search completed successfully&quot;),
+        @ApiResponse(responseCode = &quot;401&quot;, description = &quot;Authentication required&quot;)
+    })
+    public ResponseEntity&lt;Page&lt;UserResponse&gt;&gt; searchUsers(
+            @RequestParam(required = false) @Parameter(description = &quot;Search query&quot;) String query,
+            @RequestParam(defaultValue = &quot;0&quot;) @Parameter(description = &quot;Page number&quot;) int page,
+            @RequestParam(defaultValue = &quot;20&quot;) @Parameter(description = &quot;Page size&quot;) int size,
+            @RequestParam(defaultValue = &quot;username&quot;) @Parameter(description = &quot;Sort field&quot;) String sort) {
+        
+<span class="nc" id="L229">        log.debug(&quot;Searching users with query: {}&quot;, query);</span>
+
+        try {
+<span class="nc" id="L232">            Pageable pageable = PageRequest.of(page, size, Sort.by(sort));</span>
+            Page&lt;User&gt; users;
+            
+<span class="nc bnc" id="L235" title="All 4 branches missed.">            if (query != null &amp;&amp; !query.trim().isEmpty()) {</span>
+<span class="nc" id="L236">                users = userService.searchUsers(query, pageable);</span>
+<span class="nc" id="L237">            } else {</span>
+<span class="nc" id="L238">                users = userService.findAllActiveUsers(pageable);</span>
+            }
+
+<span class="nc" id="L241">            Page&lt;UserResponse&gt; userResponses = users.map(UserResponse::fromUser);</span>
+<span class="nc" id="L242">            return ResponseEntity.ok(userResponses);</span>
+            
+<span class="nc" id="L244">        } catch (Exception e) {</span>
+<span class="nc" id="L245">            log.error(&quot;Error searching users: {}&quot;, e.getMessage());</span>
+<span class="nc" id="L246">            return ResponseEntity.internalServerError().build();</span>
+        }
+    }
+
+    /**
+     * Gets user statistics (admin only).
+     * 
+     * @return ResponseEntity containing user statistics
+     */
+    @GetMapping(&quot;/stats&quot;)
+    @PreAuthorize(&quot;hasRole('ADMIN')&quot;)
+    @Operation(
+        summary = &quot;Get user statistics&quot;,
+        description = &quot;Retrieves user statistics and metrics (admin only)&quot;
+    )
+    @ApiResponses({
+        @ApiResponse(responseCode = &quot;200&quot;, description = &quot;Statistics retrieved successfully&quot;),
+        @ApiResponse(responseCode = &quot;401&quot;, description = &quot;Authentication required&quot;),
+        @ApiResponse(responseCode = &quot;403&quot;, description = &quot;Admin access required&quot;)
+    })
+    public ResponseEntity&lt;Object&gt; getUserStatistics() {
+        
+<span class="nc" id="L268">        log.debug(&quot;Getting user statistics&quot;);</span>
+
+        try {
+            // Get various statistics
+<span class="nc" id="L272">            long totalUsers = userService.getTotalUserCount();</span>
+<span class="nc" id="L273">            long activeUsers = userService.getActiveUserCount();</span>
+<span class="nc" id="L274">            long newUsersToday = userService.getNewUsersCountSince(</span>
+<span class="nc" id="L275">                    java.time.LocalDateTime.now().toLocalDate().atStartOfDay()</span>
+            );
+
+<span class="nc" id="L278">            java.util.Map&lt;String, Object&gt; stats = java.util.Map.of(</span>
+<span class="nc" id="L279">                    &quot;totalUsers&quot;, totalUsers,</span>
+<span class="nc" id="L280">                    &quot;activeUsers&quot;, activeUsers,</span>
+<span class="nc" id="L281">                    &quot;inactiveUsers&quot;, totalUsers - activeUsers,</span>
+<span class="nc" id="L282">                    &quot;newUsersToday&quot;, newUsersToday</span>
+            );
+
+<span class="nc" id="L285">            return ResponseEntity.ok(stats);</span>
+            
+<span class="nc" id="L287">        } catch (Exception e) {</span>
+<span class="nc" id="L288">            log.error(&quot;Error getting user statistics: {}&quot;, e.getMessage());</span>
+<span class="nc" id="L289">            return ResponseEntity.internalServerError().build();</span>
+        }
+    }
+
+    /**
+     * Deactivates a user account (admin only).
+     * 
+     * @param userId The ID of the user to deactivate
+     * @return ResponseEntity indicating the result
+     */
+    @DeleteMapping(&quot;/{userId}&quot;)
+    @PreAuthorize(&quot;hasRole('ADMIN')&quot;)
+    @Operation(
+        summary = &quot;Deactivate user account&quot;,
+        description = &quot;Deactivates a user account (admin only)&quot;
+    )
+    @ApiResponses({
+        @ApiResponse(responseCode = &quot;200&quot;, description = &quot;User deactivated successfully&quot;),
+        @ApiResponse(responseCode = &quot;404&quot;, description = &quot;User not found&quot;),
+        @ApiResponse(responseCode = &quot;401&quot;, description = &quot;Authentication required&quot;),
+        @ApiResponse(responseCode = &quot;403&quot;, description = &quot;Admin access required&quot;)
+    })
+    public ResponseEntity&lt;Void&gt; deactivateUser(
+            @PathVariable @Parameter(description = &quot;User ID&quot;) Long userId,
+            @AuthenticationPrincipal UserPrincipal currentUser) {
+        
+<span class="nc" id="L315">        log.info(&quot;Deactivating user {} by admin {}&quot;, userId, currentUser.getUsername());</span>
+
+        try {
+<span class="nc" id="L318">            boolean success = userService.deactivateUser(userId);</span>
+            
+<span class="nc bnc" id="L320" title="All 2 branches missed.">            if (success) {</span>
+<span class="nc" id="L321">                log.info(&quot;Successfully deactivated user: {}&quot;, userId);</span>
+<span class="nc" id="L322">                return ResponseEntity.ok().build();</span>
+            } else {
+<span class="nc" id="L324">                log.warn(&quot;User not found for deactivation: {}&quot;, userId);</span>
+<span class="nc" id="L325">                return ResponseEntity.notFound().build();</span>
+            }
+            
+<span class="nc" id="L328">        } catch (Exception e) {</span>
+<span class="nc" id="L329">            log.error(&quot;Error deactivating user {}: {}&quot;, userId, e.getMessage());</span>
+<span class="nc" id="L330">            return ResponseEntity.internalServerError().build();</span>
+        }
+    }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.11.202310140853</span></div></body></html>

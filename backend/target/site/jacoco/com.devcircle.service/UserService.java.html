@@ -1,0 +1,483 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>UserService.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">DevCircle Backend</a> &gt; <a href="index.source.html" class="el_package">com.devcircle.service</a> &gt; <span class="el_source">UserService.java</span></div><h1>UserService.java</h1><pre class="source lang-java linenums">package com.devcircle.service;
+
+import com.devcircle.entity.User;
+import com.devcircle.entity.UserRole;
+import com.devcircle.repository.UserRepository;
+import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
+import org.springframework.security.crypto.password.PasswordEncoder;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+import java.time.LocalDateTime;
+import java.util.List;
+import java.util.Optional;
+
+/**
+ * Service class for User entity operations.
+ * 
+ * This service implements the business logic for user management,
+ * following the Single Responsibility Principle by focusing solely
+ * on user-related operations. It provides a clean interface between
+ * the controller and repository layers.
+ * 
+ * Features:
+ * - User registration and profile management
+ * - User search and discovery
+ * - Activity tracking and statistics
+ * - Security and validation
+ * 
+ * @author DevCircle Team
+ * @version 1.0.0
+ * @since 2025-10-08
+ */
+@Service
+@RequiredArgsConstructor
+<span class="fc" id="L38">@Slf4j</span>
+@Transactional(readOnly = true)
+public class UserService {
+
+    private final UserRepository userRepository;
+    private final PasswordEncoder passwordEncoder;
+
+    /**
+     * Creates a new user account.
+     * 
+     * @param username The desired username
+     * @param email The user's email address
+     * @param password The user's password (will be encoded)
+     * @param firstName The user's first name
+     * @param lastName The user's last name
+     * @return The created user entity
+     * @throws IllegalArgumentException if username or email already exists
+     */
+    @Transactional
+    public User createUser(String username, String email, String password, 
+                          String firstName, String lastName) {
+<span class="fc" id="L59">        log.info(&quot;Creating new user with username: {}&quot;, username);</span>
+
+        // Validate uniqueness
+<span class="fc bfc" id="L62" title="All 2 branches covered.">        if (userRepository.existsByUsername(username)) {</span>
+<span class="fc" id="L63">            throw new IllegalArgumentException(&quot;Username already exists: &quot; + username);</span>
+        }
+        
+<span class="fc bfc" id="L66" title="All 2 branches covered.">        if (userRepository.existsByEmail(email)) {</span>
+<span class="fc" id="L67">            throw new IllegalArgumentException(&quot;Email already exists: &quot; + email);</span>
+        }
+
+        // Create and save user
+<span class="fc" id="L71">        User user = User.builder()</span>
+<span class="fc" id="L72">                .username(username)</span>
+<span class="fc" id="L73">                .email(email)</span>
+<span class="fc" id="L74">                .passwordHash(passwordEncoder.encode(password))</span>
+<span class="fc" id="L75">                .firstName(firstName)</span>
+<span class="fc" id="L76">                .lastName(lastName)</span>
+<span class="fc" id="L77">                .role(UserRole.USER)</span>
+<span class="fc" id="L78">                .isActive(true)</span>
+<span class="fc" id="L79">                .build();</span>
+
+<span class="fc" id="L81">        User savedUser = userRepository.save(user);</span>
+<span class="fc" id="L82">        log.info(&quot;Successfully created user with ID: {}&quot;, savedUser.getId());</span>
+        
+<span class="fc" id="L84">        return savedUser;</span>
+    }
+
+    /**
+     * Finds a user by ID.
+     * 
+     * @param id The user ID
+     * @return Optional containing the user if found
+     */
+    public Optional&lt;User&gt; findById(Long id) {
+<span class="fc" id="L94">        return userRepository.findById(id);</span>
+    }
+
+    /**
+     * Finds a user by username.
+     * 
+     * @param username The username
+     * @return Optional containing the user if found
+     */
+    public Optional&lt;User&gt; findByUsername(String username) {
+<span class="fc" id="L104">        return userRepository.findByUsername(username);</span>
+    }
+
+    /**
+     * Finds a user by email.
+     * 
+     * @param email The email address
+     * @return Optional containing the user if found
+     */
+    public Optional&lt;User&gt; findByEmail(String email) {
+<span class="fc" id="L114">        return userRepository.findByEmail(email);</span>
+    }
+
+    /**
+     * Finds a user by username or email.
+     * 
+     * @param usernameOrEmail The username or email
+     * @return Optional containing the user if found
+     */
+    public Optional&lt;User&gt; findByUsernameOrEmail(String usernameOrEmail) {
+<span class="nc" id="L124">        return userRepository.findByUsernameOrEmail(usernameOrEmail);</span>
+    }
+
+    /**
+     * Gets all active users with pagination.
+     * 
+     * @param pageable Pagination parameters
+     * @return Page of active users
+     */
+    public Page&lt;User&gt; getActiveUsers(Pageable pageable) {
+<span class="fc" id="L134">        return userRepository.findActiveUsers(pageable);</span>
+    }
+
+    /**
+     * Searches users by name or email.
+     * 
+     * @param searchTerm The search term
+     * @param pageable Pagination parameters
+     * @return Page of matching users
+     */
+    public Page&lt;User&gt; searchUsers(String searchTerm, Pageable pageable) {
+<span class="fc" id="L145">        return userRepository.searchUsers(searchTerm, pageable);</span>
+    }
+
+    /**
+     * Updates a user's profile information including email.
+     * 
+     * @param userId The user ID
+     * @param firstName The new first name
+     * @param lastName The new last name
+     * @param email The new email address
+     * @return The updated user
+     * @throws IllegalArgumentException if user not found or email already exists
+     */
+    @Transactional
+    public User updateUserProfile(Long userId, String firstName, String lastName, String email) {
+<span class="nc" id="L160">        log.info(&quot;Updating user profile for user ID: {}&quot;, userId);</span>
+
+<span class="nc" id="L162">        User user = userRepository.findById(userId)</span>
+<span class="nc" id="L163">                .orElseThrow(() -&gt; new IllegalArgumentException(&quot;User not found with ID: &quot; + userId));</span>
+
+        // Check if email is being changed and if new email already exists
+<span class="nc bnc" id="L166" title="All 4 branches missed.">        if (email != null &amp;&amp; !email.equals(user.getEmail())) {</span>
+<span class="nc bnc" id="L167" title="All 2 branches missed.">            if (userRepository.existsByEmail(email)) {</span>
+<span class="nc" id="L168">                throw new IllegalArgumentException(&quot;Email already exists: &quot; + email);</span>
+            }
+        }
+
+        // Update profile information
+<span class="nc bnc" id="L173" title="All 2 branches missed.">        if (firstName != null) {</span>
+<span class="nc" id="L174">            user.setFirstName(firstName);</span>
+        }
+<span class="nc bnc" id="L176" title="All 2 branches missed.">        if (lastName != null) {</span>
+<span class="nc" id="L177">            user.setLastName(lastName);</span>
+        }
+<span class="nc bnc" id="L179" title="All 2 branches missed.">        if (email != null) {</span>
+<span class="nc" id="L180">            user.setEmail(email);</span>
+        }
+        
+<span class="nc" id="L183">        User updatedUser = userRepository.save(user);</span>
+<span class="nc" id="L184">        log.info(&quot;Successfully updated user profile for user ID: {}&quot;, userId);</span>
+        
+<span class="nc" id="L186">        return updatedUser;</span>
+    }
+
+    /**
+     * Updates a user's profile information (legacy method for internal use).
+     * 
+     * @param userId The user ID
+     * @param firstName The new first name
+     * @param lastName The new last name
+     * @param profileImageUrl The new profile image URL
+     * @return The updated user
+     * @throws IllegalArgumentException if user not found
+     */
+    @Transactional
+    public User updateProfile(Long userId, String firstName, String lastName, String profileImageUrl) {
+<span class="fc" id="L201">        log.info(&quot;Updating profile for user ID: {}&quot;, userId);</span>
+
+<span class="fc" id="L203">        User user = userRepository.findById(userId)</span>
+<span class="fc" id="L204">                .orElseThrow(() -&gt; new IllegalArgumentException(&quot;User not found with ID: &quot; + userId));</span>
+
+<span class="fc" id="L206">        user.updateProfile(firstName, lastName, profileImageUrl);</span>
+        
+<span class="fc" id="L208">        User updatedUser = userRepository.save(user);</span>
+<span class="fc" id="L209">        log.info(&quot;Successfully updated profile for user ID: {}&quot;, userId);</span>
+        
+<span class="fc" id="L211">        return updatedUser;</span>
+    }
+
+    /**
+     * Changes a user's password.
+     * 
+     * @param userId The user ID
+     * @param currentPassword The current password for verification
+     * @param newPassword The new password
+     * @return true if password was changed successfully, false if current password is invalid
+     * @throws IllegalArgumentException if user not found
+     */
+    @Transactional
+    public boolean changePassword(Long userId, String currentPassword, String newPassword) {
+<span class="fc" id="L225">        log.info(&quot;Changing password for user ID: {}&quot;, userId);</span>
+
+<span class="fc" id="L227">        User user = userRepository.findById(userId)</span>
+<span class="pc" id="L228">                .orElseThrow(() -&gt; new IllegalArgumentException(&quot;User not found with ID: &quot; + userId));</span>
+
+        // Verify current password
+<span class="fc bfc" id="L231" title="All 2 branches covered.">        if (!user.validatePassword(currentPassword, passwordEncoder)) {</span>
+<span class="fc" id="L232">            log.warn(&quot;Invalid current password for user ID: {}&quot;, userId);</span>
+<span class="fc" id="L233">            return false;</span>
+        }
+
+<span class="fc" id="L236">        user.updatePassword(newPassword, passwordEncoder);</span>
+<span class="fc" id="L237">        userRepository.save(user);</span>
+        
+<span class="fc" id="L239">        log.info(&quot;Successfully changed password for user ID: {}&quot;, userId);</span>
+<span class="fc" id="L240">        return true;</span>
+    }
+
+    /**
+     * Updates a user's last login timestamp.
+     * 
+     * @param userId The user ID
+     */
+    @Transactional
+    public void updateLastLogin(Long userId) {
+<span class="nc" id="L250">        User user = userRepository.findById(userId).orElse(null);</span>
+<span class="nc bnc" id="L251" title="All 2 branches missed.">        if (user != null) {</span>
+<span class="nc" id="L252">            user.updateLastLogin();</span>
+<span class="nc" id="L253">            userRepository.save(user);</span>
+        }
+<span class="nc" id="L255">    }</span>
+
+    /**
+     * Deactivates a user account.
+     * 
+     * @param userId The user ID
+     * @return true if user was deactivated, false if user not found
+     */
+    @Transactional
+    public boolean deactivateUser(Long userId) {
+<span class="fc" id="L265">        log.info(&quot;Deactivating user ID: {}&quot;, userId);</span>
+
+<span class="fc" id="L267">        Optional&lt;User&gt; userOptional = userRepository.findById(userId);</span>
+<span class="fc bfc" id="L268" title="All 2 branches covered.">        if (userOptional.isEmpty()) {</span>
+<span class="fc" id="L269">            log.warn(&quot;User not found for deactivation: {}&quot;, userId);</span>
+<span class="fc" id="L270">            return false;</span>
+        }
+
+<span class="fc" id="L273">        User user = userOptional.get();</span>
+<span class="fc" id="L274">        user.deactivate();</span>
+<span class="fc" id="L275">        userRepository.save(user);</span>
+        
+<span class="fc" id="L277">        log.info(&quot;Successfully deactivated user ID: {}&quot;, userId);</span>
+<span class="fc" id="L278">        return true;</span>
+    }
+
+    /**
+     * Activates a user account.
+     * 
+     * @param userId The user ID
+     * @throws IllegalArgumentException if user not found
+     */
+    @Transactional
+    public void activateUser(Long userId) {
+<span class="nc" id="L289">        log.info(&quot;Activating user ID: {}&quot;, userId);</span>
+
+<span class="nc" id="L291">        User user = userRepository.findById(userId)</span>
+<span class="nc" id="L292">                .orElseThrow(() -&gt; new IllegalArgumentException(&quot;User not found with ID: &quot; + userId));</span>
+
+<span class="nc" id="L294">        user.activate();</span>
+<span class="nc" id="L295">        userRepository.save(user);</span>
+        
+<span class="nc" id="L297">        log.info(&quot;Successfully activated user ID: {}&quot;, userId);</span>
+<span class="nc" id="L298">    }</span>
+
+    /**
+     * Updates a user's role (admin operation).
+     * 
+     * @param userId The user ID
+     * @param newRole The new role
+     * @throws IllegalArgumentException if user not found
+     */
+    @Transactional
+    public void updateUserRole(Long userId, UserRole newRole) {
+<span class="fc" id="L309">        log.info(&quot;Updating role for user ID: {} to {}&quot;, userId, newRole);</span>
+
+<span class="fc" id="L311">        User user = userRepository.findById(userId)</span>
+<span class="pc" id="L312">                .orElseThrow(() -&gt; new IllegalArgumentException(&quot;User not found with ID: &quot; + userId));</span>
+
+<span class="fc" id="L314">        user.setRole(newRole);</span>
+<span class="fc" id="L315">        userRepository.save(user);</span>
+        
+<span class="fc" id="L317">        log.info(&quot;Successfully updated role for user ID: {} to {}&quot;, userId, newRole);</span>
+<span class="fc" id="L318">    }</span>
+
+    /**
+     * Checks if a username is available.
+     * 
+     * @param username The username to check
+     * @return true if the username is available
+     */
+    public boolean isUsernameAvailable(String username) {
+<span class="fc bfc" id="L327" title="All 2 branches covered.">        return !userRepository.existsByUsername(username);</span>
+    }
+
+    /**
+     * Checks if an email is available.
+     * 
+     * @param email The email to check
+     * @return true if the email is available
+     */
+    public boolean isEmailAvailable(String email) {
+<span class="fc bfc" id="L337" title="All 2 branches covered.">        return !userRepository.existsByEmail(email);</span>
+    }
+
+    /**
+     * Gets similar usernames for suggestion purposes.
+     * 
+     * @param baseUsername The base username
+     * @param limit Maximum number of suggestions
+     * @return List of similar usernames
+     */
+    public List&lt;String&gt; getSimilarUsernames(String baseUsername, int limit) {
+<span class="nc" id="L348">        return userRepository.findSimilarUsernames(baseUsername, limit);</span>
+    }
+
+    /**
+     * Gets users by email domain.
+     * 
+     * @param domain The email domain
+     * @return List of users with emails from the domain
+     */
+    public List&lt;User&gt; getUsersByEmailDomain(String domain) {
+<span class="nc" id="L358">        return userRepository.findByEmailDomain(domain);</span>
+    }
+
+    /**
+     * Gets recently active users.
+     * 
+     * @param days Number of days to look back
+     * @return List of recently active users
+     */
+    public List&lt;User&gt; getRecentlyActiveUsers(int days) {
+<span class="nc" id="L368">        LocalDateTime cutoffDate = LocalDateTime.now().minusDays(days);</span>
+<span class="nc" id="L369">        return userRepository.findRecentlyActiveUsers(cutoffDate);</span>
+    }
+
+    /**
+     * Gets users who haven't logged in recently.
+     * 
+     * @param days Number of days to look back
+     * @return List of inactive users
+     */
+    public List&lt;User&gt; getInactiveUsers(int days) {
+<span class="nc" id="L379">        LocalDateTime cutoffDate = LocalDateTime.now().minusDays(days);</span>
+<span class="nc" id="L380">        return userRepository.findUsersNotLoggedInSince(cutoffDate);</span>
+    }
+
+    /**
+     * Gets user statistics.
+     * 
+     * @param userId The user ID
+     * @return User statistics object
+     */
+    public UserStatistics getUserStatistics(Long userId) {
+<span class="fc" id="L390">        Object[] stats = userRepository.getUserStatistics(userId);</span>
+        
+<span class="pc bpc" id="L392" title="1 of 4 branches missed.">        if (stats != null &amp;&amp; stats.length &gt;= 3) {</span>
+<span class="fc" id="L393">            return UserStatistics.builder()</span>
+<span class="fc" id="L394">                    .projectCount(((Number) stats[0]).longValue())</span>
+<span class="fc" id="L395">                    .teamCount(((Number) stats[1]).longValue())</span>
+<span class="fc" id="L396">                    .collaborationCount(((Number) stats[2]).longValue())</span>
+<span class="fc" id="L397">                    .build();</span>
+        }
+        
+<span class="fc" id="L400">        return UserStatistics.builder()</span>
+<span class="fc" id="L401">                .projectCount(0L)</span>
+<span class="fc" id="L402">                .teamCount(0L)</span>
+<span class="fc" id="L403">                .collaborationCount(0L)</span>
+<span class="fc" id="L404">                .build();</span>
+    }
+
+    /**
+     * Gets count of users by role.
+     * 
+     * @param role The user role
+     * @return Number of users with the specified role
+     */
+    public long getUserCountByRole(UserRole role) {
+<span class="nc" id="L414">        return userRepository.countByRole(role);</span>
+    }
+
+    /**
+     * Gets users created within a date range.
+     * 
+     * @param startDate The start date
+     * @param endDate The end date
+     * @return List of users created in the date range
+     */
+    public List&lt;User&gt; getUsersByDateRange(LocalDateTime startDate, LocalDateTime endDate) {
+<span class="nc" id="L425">        return userRepository.findByCreatedAtBetween(startDate, endDate);</span>
+    }
+
+    /**
+     * Finds all active users with pagination.
+     * 
+     * @param pageable Pagination information
+     * @return Page of active users
+     */
+    public Page&lt;User&gt; findAllActiveUsers(Pageable pageable) {
+<span class="nc" id="L435">        log.debug(&quot;Finding all active users with pagination&quot;);</span>
+<span class="nc" id="L436">        return userRepository.findByIsActiveTrue(pageable);</span>
+    }
+
+    /**
+     * Gets the total count of all users.
+     * 
+     * @return Total user count
+     */
+    public long getTotalUserCount() {
+<span class="nc" id="L445">        log.debug(&quot;Getting total user count&quot;);</span>
+<span class="nc" id="L446">        return userRepository.count();</span>
+    }
+
+    /**
+     * Gets the count of active users.
+     * 
+     * @return Active user count
+     */
+    public long getActiveUserCount() {
+<span class="nc" id="L455">        log.debug(&quot;Getting active user count&quot;);</span>
+<span class="nc" id="L456">        return userRepository.countByIsActiveTrue();</span>
+    }
+
+    /**
+     * Gets the count of new users since a specific date.
+     * 
+     * @param since The date since when to count new users
+     * @return Count of new users
+     */
+    public long getNewUsersCountSince(LocalDateTime since) {
+<span class="nc" id="L466">        log.debug(&quot;Getting new users count since: {}&quot;, since);</span>
+<span class="nc" id="L467">        return userRepository.countByCreatedAtAfter(since);</span>
+    }
+
+    /**
+     * Inner class for user statistics.
+     */
+    @lombok.Data
+    @lombok.Builder
+    @lombok.NoArgsConstructor
+    @lombok.AllArgsConstructor
+    public static class UserStatistics {
+        private Long projectCount;
+        private Long teamCount;
+        private Long collaborationCount;
+    }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.11.202310140853</span></div></body></html>

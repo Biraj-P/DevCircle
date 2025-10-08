@@ -1,0 +1,296 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>AuthController.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">DevCircle Backend</a> &gt; <a href="index.source.html" class="el_package">com.devcircle.controller</a> &gt; <span class="el_source">AuthController.java</span></div><h1>AuthController.java</h1><pre class="source lang-java linenums">package com.devcircle.controller;
+
+import com.devcircle.dto.request.LoginRequest;
+import com.devcircle.dto.request.RegisterRequest;
+import com.devcircle.dto.response.AuthenticationResponse;
+import com.devcircle.dto.response.UserResponse;
+import com.devcircle.security.JwtTokenProvider;
+import com.devcircle.security.UserPrincipal;
+import com.devcircle.service.UserService;
+import com.devcircle.entity.User;
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.Parameter;
+import io.swagger.v3.oas.annotations.responses.ApiResponse;
+import io.swagger.v3.oas.annotations.responses.ApiResponses;
+import io.swagger.v3.oas.annotations.tags.Tag;
+import jakarta.validation.Valid;
+import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
+import org.springframework.security.authentication.AuthenticationManager;
+import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
+import org.springframework.security.core.Authentication;
+import org.springframework.security.core.context.SecurityContextHolder;
+import org.springframework.web.bind.annotation.*;
+
+import java.util.Optional;
+
+/**
+ * REST Controller for authentication operations.
+ * 
+ * This controller handles user authentication and registration operations,
+ * providing endpoints for:
+ * - User registration
+ * - User login with JWT token generation
+ * - Token refresh
+ * - User logout
+ * 
+ * The controller follows REST API best practices and includes comprehensive
+ * OpenAPI documentation for all endpoints.
+ * 
+ * @author DevCircle Team
+ * @version 1.0.0
+ * @since 2025-10-08
+ */
+@RestController
+@RequestMapping(&quot;/auth&quot;)
+@RequiredArgsConstructor
+<span class="nc" id="L49">@Slf4j</span>
+@Tag(name = &quot;Authentication&quot;, description = &quot;User authentication and registration endpoints&quot;)
+public class AuthController {
+
+    private final UserService userService;
+    private final AuthenticationManager authenticationManager;
+    private final JwtTokenProvider jwtTokenProvider;
+
+    /**
+     * Registers a new user account.
+     * 
+     * @param registerRequest The registration request containing user details
+     * @return ResponseEntity containing the created user information
+     */
+    @PostMapping(&quot;/register&quot;)
+    @Operation(
+        summary = &quot;Register a new user&quot;,
+        description = &quot;Creates a new user account with the provided information&quot;
+    )
+    @ApiResponses({
+        @ApiResponse(responseCode = &quot;201&quot;, description = &quot;User created successfully&quot;),
+        @ApiResponse(responseCode = &quot;400&quot;, description = &quot;Invalid request data&quot;),
+        @ApiResponse(responseCode = &quot;409&quot;, description = &quot;Username or email already exists&quot;)
+    })
+    public ResponseEntity&lt;UserResponse&gt; register(
+            @Valid @RequestBody @Parameter(description = &quot;Registration details&quot;) RegisterRequest registerRequest) {
+        
+<span class="nc" id="L76">        log.info(&quot;Registering new user with username: {}&quot;, registerRequest.getUsername());</span>
+
+        try {
+<span class="nc" id="L79">            User user = userService.createUser(</span>
+<span class="nc" id="L80">                    registerRequest.getUsername(),</span>
+<span class="nc" id="L81">                    registerRequest.getEmail(),</span>
+<span class="nc" id="L82">                    registerRequest.getPassword(),</span>
+<span class="nc" id="L83">                    registerRequest.getFirstName(),</span>
+<span class="nc" id="L84">                    registerRequest.getLastName()</span>
+            );
+
+<span class="nc" id="L87">            UserResponse userResponse = UserResponse.fromUser(user);</span>
+            
+<span class="nc" id="L89">            log.info(&quot;Successfully registered user with ID: {}&quot;, user.getId());</span>
+<span class="nc" id="L90">            return ResponseEntity.status(HttpStatus.CREATED).body(userResponse);</span>
+            
+<span class="nc" id="L92">        } catch (IllegalArgumentException e) {</span>
+<span class="nc" id="L93">            log.warn(&quot;Registration failed for username {}: {}&quot;, registerRequest.getUsername(), e.getMessage());</span>
+<span class="nc" id="L94">            return ResponseEntity.status(HttpStatus.CONFLICT).build();</span>
+<span class="nc" id="L95">        } catch (Exception e) {</span>
+<span class="nc" id="L96">            log.error(&quot;Unexpected error during registration for username {}: {}&quot;, </span>
+<span class="nc" id="L97">                     registerRequest.getUsername(), e.getMessage());</span>
+<span class="nc" id="L98">            return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).build();</span>
+        }
+    }
+
+    /**
+     * Authenticates a user and returns JWT tokens.
+     * 
+     * @param loginRequest The login request containing credentials
+     * @return ResponseEntity containing JWT tokens and user information
+     */
+    @PostMapping(&quot;/login&quot;)
+    @Operation(
+        summary = &quot;Authenticate user&quot;,
+        description = &quot;Authenticates a user and returns JWT access and refresh tokens&quot;
+    )
+    @ApiResponses({
+        @ApiResponse(responseCode = &quot;200&quot;, description = &quot;Authentication successful&quot;),
+        @ApiResponse(responseCode = &quot;401&quot;, description = &quot;Invalid credentials&quot;),
+        @ApiResponse(responseCode = &quot;400&quot;, description = &quot;Invalid request data&quot;)
+    })
+    public ResponseEntity&lt;AuthenticationResponse&gt; login(
+            @Valid @RequestBody @Parameter(description = &quot;Login credentials&quot;) LoginRequest loginRequest) {
+        
+<span class="nc" id="L121">        log.info(&quot;Login attempt for: {}&quot;, loginRequest.getUsernameOrEmail());</span>
+
+        try {
+            // Authenticate the user
+<span class="nc" id="L125">            Authentication authentication = authenticationManager.authenticate(</span>
+<span class="nc" id="L126">                    new UsernamePasswordAuthenticationToken(</span>
+<span class="nc" id="L127">                            loginRequest.getUsernameOrEmail(),</span>
+<span class="nc" id="L128">                            loginRequest.getPassword()</span>
+                    )
+            );
+
+<span class="nc" id="L132">            SecurityContextHolder.getContext().setAuthentication(authentication);</span>
+<span class="nc" id="L133">            UserPrincipal userPrincipal = (UserPrincipal) authentication.getPrincipal();</span>
+
+            // Generate tokens
+<span class="nc" id="L136">            String accessToken = jwtTokenProvider.createToken(authentication);</span>
+<span class="nc" id="L137">            String refreshToken = jwtTokenProvider.createRefreshToken(authentication);</span>
+
+            // Update last login time
+<span class="nc" id="L140">            userService.updateLastLogin(userPrincipal.getId());</span>
+
+<span class="nc" id="L142">            AuthenticationResponse response = AuthenticationResponse.builder()</span>
+<span class="nc" id="L143">                    .accessToken(accessToken)</span>
+<span class="nc" id="L144">                    .refreshToken(refreshToken)</span>
+<span class="nc" id="L145">                    .tokenType(&quot;Bearer&quot;)</span>
+<span class="nc" id="L146">                    .expiresIn(jwtTokenProvider.getTokenExpiration() / 1000) // Convert to seconds</span>
+<span class="nc" id="L147">                    .user(UserResponse.fromUserPrincipal(userPrincipal))</span>
+<span class="nc" id="L148">                    .build();</span>
+
+<span class="nc" id="L150">            log.info(&quot;Successfully authenticated user: {}&quot;, userPrincipal.getUsername());</span>
+<span class="nc" id="L151">            return ResponseEntity.ok(response);</span>
+            
+<span class="nc" id="L153">        } catch (Exception e) {</span>
+<span class="nc" id="L154">            log.warn(&quot;Authentication failed for: {}&quot;, loginRequest.getUsernameOrEmail());</span>
+<span class="nc" id="L155">            return ResponseEntity.status(HttpStatus.UNAUTHORIZED).build();</span>
+        }
+    }
+
+    /**
+     * Refreshes an access token using a refresh token.
+     * 
+     * @param refreshToken The refresh token
+     * @return ResponseEntity containing new JWT tokens
+     */
+    @PostMapping(&quot;/refresh&quot;)
+    @Operation(
+        summary = &quot;Refresh access token&quot;,
+        description = &quot;Generates a new access token using a valid refresh token&quot;
+    )
+    @ApiResponses({
+        @ApiResponse(responseCode = &quot;200&quot;, description = &quot;Token refreshed successfully&quot;),
+        @ApiResponse(responseCode = &quot;401&quot;, description = &quot;Invalid or expired refresh token&quot;)
+    })
+    public ResponseEntity&lt;AuthenticationResponse&gt; refreshToken(
+            @RequestParam @Parameter(description = &quot;Refresh token&quot;) String refreshToken) {
+        
+<span class="nc" id="L177">        log.info(&quot;Token refresh attempt&quot;);</span>
+
+        try {
+<span class="nc bnc" id="L180" title="All 2 branches missed.">            if (!jwtTokenProvider.validateToken(refreshToken)) {</span>
+<span class="nc" id="L181">                log.warn(&quot;Invalid refresh token provided&quot;);</span>
+<span class="nc" id="L182">                return ResponseEntity.status(HttpStatus.UNAUTHORIZED).build();</span>
+            }
+
+<span class="nc" id="L185">            Long userId = jwtTokenProvider.getUserIdFromToken(refreshToken);</span>
+<span class="nc" id="L186">            Optional&lt;User&gt; userOptional = userService.findById(userId);</span>
+            
+<span class="nc bnc" id="L188" title="All 4 branches missed.">            if (userOptional.isEmpty() || !userOptional.get().getIsActive()) {</span>
+<span class="nc" id="L189">                log.warn(&quot;User not found or inactive for token refresh: {}&quot;, userId);</span>
+<span class="nc" id="L190">                return ResponseEntity.status(HttpStatus.UNAUTHORIZED).build();</span>
+            }
+
+<span class="nc" id="L193">            User user = userOptional.get();</span>
+<span class="nc" id="L194">            UserPrincipal userPrincipal = UserPrincipal.create(user);</span>
+
+            // Generate new tokens
+<span class="nc" id="L197">            String newAccessToken = jwtTokenProvider.createToken(userPrincipal);</span>
+<span class="nc" id="L198">            String newRefreshToken = jwtTokenProvider.createRefreshToken(userPrincipal);</span>
+
+<span class="nc" id="L200">            AuthenticationResponse response = AuthenticationResponse.builder()</span>
+<span class="nc" id="L201">                    .accessToken(newAccessToken)</span>
+<span class="nc" id="L202">                    .refreshToken(newRefreshToken)</span>
+<span class="nc" id="L203">                    .tokenType(&quot;Bearer&quot;)</span>
+<span class="nc" id="L204">                    .expiresIn(jwtTokenProvider.getTokenExpiration() / 1000)</span>
+<span class="nc" id="L205">                    .user(UserResponse.fromUser(user))</span>
+<span class="nc" id="L206">                    .build();</span>
+
+<span class="nc" id="L208">            log.info(&quot;Successfully refreshed token for user: {}&quot;, user.getUsername());</span>
+<span class="nc" id="L209">            return ResponseEntity.ok(response);</span>
+            
+<span class="nc" id="L211">        } catch (Exception e) {</span>
+<span class="nc" id="L212">            log.error(&quot;Error during token refresh: {}&quot;, e.getMessage());</span>
+<span class="nc" id="L213">            return ResponseEntity.status(HttpStatus.UNAUTHORIZED).build();</span>
+        }
+    }
+
+    /**
+     * Logs out a user by invalidating their session.
+     * Note: In a stateless JWT implementation, logout is typically handled client-side
+     * by discarding the tokens. This endpoint can be used for additional cleanup.
+     * 
+     * @return ResponseEntity indicating successful logout
+     */
+    @PostMapping(&quot;/logout&quot;)
+    @Operation(
+        summary = &quot;Logout user&quot;,
+        description = &quot;Logs out the current user and clears the security context&quot;
+    )
+    @ApiResponses({
+        @ApiResponse(responseCode = &quot;200&quot;, description = &quot;Logout successful&quot;),
+        @ApiResponse(responseCode = &quot;401&quot;, description = &quot;User not authenticated&quot;)
+    })
+    public ResponseEntity&lt;Void&gt; logout() {
+        
+<span class="nc" id="L235">        log.info(&quot;User logout request&quot;);</span>
+
+        try {
+<span class="nc" id="L238">            SecurityContextHolder.clearContext();</span>
+<span class="nc" id="L239">            log.info(&quot;User logged out successfully&quot;);</span>
+<span class="nc" id="L240">            return ResponseEntity.ok().build();</span>
+            
+<span class="nc" id="L242">        } catch (Exception e) {</span>
+<span class="nc" id="L243">            log.error(&quot;Error during logout: {}&quot;, e.getMessage());</span>
+<span class="nc" id="L244">            return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).build();</span>
+        }
+    }
+
+    /**
+     * Checks if a username is available for registration.
+     * 
+     * @param username The username to check
+     * @return ResponseEntity containing availability status
+     */
+    @GetMapping(&quot;/check-username&quot;)
+    @Operation(
+        summary = &quot;Check username availability&quot;,
+        description = &quot;Checks if a username is available for registration&quot;
+    )
+    @ApiResponses({
+        @ApiResponse(responseCode = &quot;200&quot;, description = &quot;Username availability checked&quot;),
+        @ApiResponse(responseCode = &quot;400&quot;, description = &quot;Invalid username format&quot;)
+    })
+    public ResponseEntity&lt;Boolean&gt; checkUsernameAvailability(
+            @RequestParam @Parameter(description = &quot;Username to check&quot;) String username) {
+        
+<span class="nc" id="L266">        log.debug(&quot;Checking username availability: {}&quot;, username);</span>
+        
+<span class="nc" id="L268">        boolean isAvailable = userService.isUsernameAvailable(username);</span>
+<span class="nc" id="L269">        return ResponseEntity.ok(isAvailable);</span>
+    }
+
+    /**
+     * Checks if an email is available for registration.
+     * 
+     * @param email The email to check
+     * @return ResponseEntity containing availability status
+     */
+    @GetMapping(&quot;/check-email&quot;)
+    @Operation(
+        summary = &quot;Check email availability&quot;,
+        description = &quot;Checks if an email address is available for registration&quot;
+    )
+    @ApiResponses({
+        @ApiResponse(responseCode = &quot;200&quot;, description = &quot;Email availability checked&quot;),
+        @ApiResponse(responseCode = &quot;400&quot;, description = &quot;Invalid email format&quot;)
+    })
+    public ResponseEntity&lt;Boolean&gt; checkEmailAvailability(
+            @RequestParam @Parameter(description = &quot;Email to check&quot;) String email) {
+        
+<span class="nc" id="L290">        log.debug(&quot;Checking email availability: {}&quot;, email);</span>
+        
+<span class="nc" id="L292">        boolean isAvailable = userService.isEmailAvailable(email);</span>
+<span class="nc" id="L293">        return ResponseEntity.ok(isAvailable);</span>
+    }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.11.202310140853</span></div></body></html>
